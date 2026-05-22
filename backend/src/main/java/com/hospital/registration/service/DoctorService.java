@@ -1,0 +1,73 @@
+package com.hospital.registration.service;
+
+import com.hospital.registration.dto.DoctorRequest;
+import com.hospital.registration.entity.Department;
+import com.hospital.registration.entity.Doctor;
+import com.hospital.registration.exception.ResourceNotFoundException;
+import com.hospital.registration.repository.DepartmentRepository;
+import com.hospital.registration.repository.DoctorRepository;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+@Service
+@RequiredArgsConstructor
+public class DoctorService {
+
+    private final DoctorRepository doctorRepository;
+    private final DepartmentRepository departmentRepository;
+
+    @Transactional(readOnly = true)
+    public List<Doctor> findAll(Long departmentId, String keyword) {
+        if (departmentId != null) {
+            return doctorRepository.findByDepartmentIdOrderByNameAsc(departmentId);
+        }
+        if (StringUtils.hasText(keyword)) {
+            return doctorRepository.findByNameContainingIgnoreCaseOrderByNameAsc(keyword.trim());
+        }
+        return doctorRepository.findAllByOrderByNameAsc();
+    }
+
+    @Transactional(readOnly = true)
+    public Doctor get(Long id) {
+        return getById(id);
+    }
+
+    @Transactional
+    public Doctor create(DoctorRequest request) {
+        Doctor doctor = new Doctor();
+        fill(doctor, request);
+        return doctorRepository.save(doctor);
+    }
+
+    @Transactional
+    public Doctor update(Long id, DoctorRequest request) {
+        Doctor doctor = getById(id);
+        fill(doctor, request);
+        return doctorRepository.save(doctor);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        doctorRepository.delete(getById(id));
+    }
+
+    private Doctor getById(Long id) {
+        return doctorRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
+    }
+
+    private void fill(Doctor doctor, DoctorRequest request) {
+        Department department = departmentRepository.findById(request.departmentId())
+                .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
+        doctor.setName(request.name());
+        doctor.setTitle(request.title());
+        doctor.setSpecialty(request.specialty());
+        doctor.setPhone(request.phone());
+        doctor.setConsultationFee(request.consultationFee());
+        doctor.setStatus(request.status());
+        doctor.setDepartment(department);
+    }
+}

@@ -1,0 +1,19 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: hospital-registration-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: hospital_registration
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../../database/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+      - ../../database/seed/001_seed.sql:/docker-entrypoint-initdb.d/002_seed.sql:ro
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+
+volumes:
+  mysql-data:

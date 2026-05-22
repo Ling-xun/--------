@@ -1,0 +1,81 @@
+<script setup>
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import {
+  CalendarClock,
+  CalendarPlus,
+  ClipboardList,
+  Hospital,
+  LayoutDashboard,
+  LogOut,
+  Stethoscope,
+  UserRound,
+  UsersRound
+} from 'lucide-vue-next'
+import { useAuthStore } from './store/auth'
+
+const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
+
+const navItems = [
+  { to: '/dashboard', label: '管理看板', icon: LayoutDashboard },
+  { to: '/departments', label: '科室管理', icon: Hospital },
+  { to: '/doctors', label: '医生管理', icon: Stethoscope },
+  { to: '/patients', label: '患者管理', icon: UsersRound },
+  { to: '/schedules', label: '排班管理', icon: CalendarClock },
+  { to: '/appointments', label: '挂号预约', icon: CalendarPlus }
+]
+
+const title = computed(() => route.meta.title || '医院挂号管理系统')
+const publicLayout = computed(() => Boolean(route.meta.publicLayout))
+
+async function logout() {
+  await auth.logout()
+  await router.replace('/admin/login')
+}
+</script>
+
+<template>
+  <RouterView v-if="publicLayout" />
+
+  <div v-else class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <ClipboardList :size="24" />
+        <div>
+          <strong>医院挂号</strong>
+          <span>管理系统</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="主导航">
+        <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" class="nav-link">
+          <component :is="item.icon" :size="19" />
+          <span>{{ item.label }}</span>
+        </RouterLink>
+      </nav>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Hospital Registration</p>
+          <h1>{{ title }}</h1>
+        </div>
+        <div class="top-actions">
+          <div class="admin-chip">
+            <UserRound :size="17" />
+            <span>{{ auth.admin?.displayName || '管理员' }}</span>
+          </div>
+          <button class="btn" type="button" @click="logout">
+            <LogOut :size="17" />
+            退出
+          </button>
+        </div>
+      </header>
+
+      <RouterView />
+    </main>
+  </div>
+</template>

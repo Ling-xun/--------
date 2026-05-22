@@ -1,0 +1,17 @@
+# Java
+target/
+*.class
+
+# Node
+node_modules/
+dist/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Logs and env
+*.log
+.env
+
