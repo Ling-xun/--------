@@ -47,6 +47,7 @@ public class PatientController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
+        // 患者档案默认按创建时间倒序，最新录入的患者排在前面。
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         return ApiResponse.ok(PageResponse.from(patientService.findPage(keyword, pageRequest)));
     }
@@ -80,6 +81,7 @@ public class PatientController {
     }
 
     private void log(HttpServletRequest request, String action, Patient patient) {
+        // 患者资料包含联系方式和证件信息，变更时写操作日志便于追踪。
         AdminSession session = current(request);
         operationLogService.record(session.role(), session.displayName(), action, "患者", patient.getId(), patient.getName());
     }

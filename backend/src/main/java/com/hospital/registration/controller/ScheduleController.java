@@ -36,6 +36,7 @@ public class ScheduleController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
     ) {
+        // 排班查询常用于日历/表格过滤，可按医生和日期范围组合筛选。
         return ApiResponse.ok(scheduleService.findAll(doctorId, from, to));
     }
 

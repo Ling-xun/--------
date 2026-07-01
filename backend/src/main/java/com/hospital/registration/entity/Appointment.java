@@ -34,6 +34,7 @@ public class Appointment {
     private Long id;
 
     @Column(nullable = false, unique = true, length = 40)
+    // 展示给患者的预约号，和数据库主键分开，便于公开查询和打印。
     private String appointmentNo;
 
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
@@ -58,6 +59,7 @@ public class Appointment {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
+    // 使用字符串枚举入库，避免枚举顺序变化影响历史数据。
     private AppointmentStatus status = AppointmentStatus.BOOKED;
 
     @Column(nullable = false, precision = 10, scale = 2)

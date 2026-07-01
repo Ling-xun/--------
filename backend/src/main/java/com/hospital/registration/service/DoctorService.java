@@ -43,6 +43,7 @@ public class DoctorService {
 
     @Transactional(readOnly = true)
     public Page<Doctor> findPage(Long departmentId, String keyword, Pageable pageable) {
+        // 分页列表同时支持科室筛选和姓名/手机号模糊搜索，适合后台表格使用。
         Specification<Doctor> spec = (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (departmentId != null) {

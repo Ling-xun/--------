@@ -14,6 +14,7 @@ import com.hospital.registration.repository.DoctorScheduleRepository;
 import com.hospital.registration.repository.DoctorRepository;
 import com.hospital.registration.repository.PatientRepository;
 import com.hospital.registration.security.PasswordHasher;
+import com.hospital.registration.util.IdCards;
 import com.hospital.registration.util.PhoneNumbers;
 import jakarta.persistence.criteria.Predicate;
 import java.time.LocalDate;
@@ -48,6 +49,7 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public List<Appointment> findAll(AppointmentStatus status, LocalDate visitDate, Long patientId) {
+        // 后台现场挂号页支持按状态、就诊日期和患者过滤，三个条件都可为空。
         Specification<Appointment> spec = (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (status != null) {
@@ -94,6 +96,7 @@ public class AppointmentService {
 
     @Transactional
     public Appointment create(AppointmentCreateRequest request) {
+        // 后台现场挂号必须基于已经存在的患者档案，避免同一患者重复建档。
         Patient patient = patientRepository.findById(request.patientId())
                 .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
         return createForPatient(patient, request.scheduleId(), request.note());
@@ -103,24 +106,25 @@ public class AppointmentService {
     public Appointment createPublic(PublicAppointmentRequest request) {
         // 公开预约会先按手机号找到或创建患者，保证同一手机号对应同一患者档案。
         String phone = PhoneNumbers.normalizeRequired(request.phone());
+        String idCard = IdCards.normalizeOptional(request.idCard());
         Patient patient = patientRepository.findByPhone(phone)
                 .orElseGet(Patient::new);
-        if (patient.getId() != null && StringUtils.hasText(request.idCard())) {
+        if (patient.getId() != null && StringUtils.hasText(idCard)) {
             String currentIdCard = patient.getIdCard();
-            if (StringUtils.hasText(currentIdCard) && !currentIdCard.equals(request.idCard())) {
+            if (StringUtils.hasText(currentIdCard) && !currentIdCard.equals(idCard)) {
                 throw new BusinessException("This phone is already bound to another id card");
             }
-            if (patientRepository.existsByIdCardAndIdNot(request.idCard(), patient.getId())) {
+            if (patientRepository.existsByIdCardAndIdNot(idCard, patient.getId())) {
                 throw new BusinessException("Patient id card already exists");
             }
         }
-        if (patient.getId() == null && StringUtils.hasText(request.idCard()) && patientRepository.existsByIdCard(request.idCard())) {
+        if (patient.getId() == null && StringUtils.hasText(idCard) && patientRepository.existsByIdCard(idCard)) {
             throw new BusinessException("Patient id card already exists");
         }
         patient.setName(request.patientName());
         patient.setGender(request.gender());
         patient.setPhone(phone);
-        patient.setIdCard(StringUtils.hasText(request.idCard()) ? request.idCard().trim() : patient.getIdCard());
+        patient.setIdCard(StringUtils.hasText(idCard) ? idCard : patient.getIdCard());
         if (!StringUtils.hasText(patient.getPasswordHash())) {
             patient.setPasswordHash(PasswordHasher.hash("123456"));
         }
@@ -139,6 +143,7 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public List<Appointment> findPublicByPhone(String phone) {
+        // 公开查询只用手机号即可查看该手机号下的全部预约记录。
         String normalizedPhone = PhoneNumbers.normalizeRequired(phone);
         return appointmentRepository.findByPatientPhoneOrderByCreatedAtDesc(normalizedPhone);
     }
@@ -146,6 +151,7 @@ public class AppointmentService {
     @Transactional(readOnly = true)
     public List<Appointment> findForDoctorPortal(Long doctorId, String phone, AppointmentStatus status,
             LocalDate from, LocalDate to) {
+        // 医生端按医生本人过滤预约，避免看到其他医生的就诊安排。
         validateDoctorAccess(doctorId, phone);
         Specification<Appointment> spec = (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -180,6 +186,7 @@ public class AppointmentService {
     @Transactional(readOnly = true)
     public List<Appointment> findForPatientPortal(Long patientId, AppointmentStatus status, LocalDate from,
             LocalDate to) {
+        // 患者中心只能查看自己的预约，可继续按状态和日期范围筛选。
         Specification<Appointment> spec = (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(criteriaBuilder.equal(root.get("patient").get("id"), patientId));
@@ -272,6 +279,7 @@ public class AppointmentService {
     }
 
     private Doctor validateDoctorAccess(Long doctorId, String phone) {
+        // 医生门户的轻量身份校验：医生 id 必须存在，手机号也必须与档案一致。
         Doctor doctor = doctorRepository.findById(doctorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
         String normalizedPhone = PhoneNumbers.normalizeRequired(phone);

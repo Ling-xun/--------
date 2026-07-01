@@ -6,6 +6,7 @@ import com.hospital.registration.exception.BusinessException;
 import com.hospital.registration.exception.ResourceNotFoundException;
 import com.hospital.registration.repository.PatientRepository;
 import com.hospital.registration.security.PasswordHasher;
+import com.hospital.registration.util.IdCards;
 import com.hospital.registration.util.PhoneNumbers;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,7 @@ public class PatientService {
 
     @Transactional(readOnly = true)
     public Page<Patient> findPage(String keyword, Pageable pageable) {
+        // 患者表格分页查询按姓名或手机号模糊匹配，手机号会先去掉展示用空格。
         Specification<Patient> spec = (root, query, criteriaBuilder) -> {
             if (!StringUtils.hasText(keyword)) {
                 return criteriaBuilder.conjunction();
@@ -91,10 +93,11 @@ public class PatientService {
         if (phoneExists) {
             throw new BusinessException("Patient phone already exists");
         }
-        if (StringUtils.hasText(request.idCard())) {
+        String idCard = IdCards.normalizeOptional(request.idCard());
+        if (StringUtils.hasText(idCard)) {
             boolean idCardExists = id == null
-                    ? patientRepository.existsByIdCard(request.idCard())
-                    : patientRepository.existsByIdCardAndIdNot(request.idCard(), id);
+                    ? patientRepository.existsByIdCard(idCard)
+                    : patientRepository.existsByIdCardAndIdNot(idCard, id);
             if (idCardExists) {
                 throw new BusinessException("Patient id card already exists");
             }
@@ -106,7 +109,7 @@ public class PatientService {
         patient.setName(request.name());
         patient.setGender(request.gender());
         patient.setPhone(PhoneNumbers.normalizeRequired(request.phone()));
-        patient.setIdCard(StringUtils.hasText(request.idCard()) ? request.idCard() : null);
+        patient.setIdCard(IdCards.normalizeOptional(request.idCard()));
         if (StringUtils.hasText(request.password())) {
             patient.setPasswordHash(PasswordHasher.hash(request.password()));
         } else if (!StringUtils.hasText(patient.getPasswordHash())) {

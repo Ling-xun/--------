@@ -20,6 +20,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
+// 侧边栏菜单集中声明，roles 控制不同后台角色可见的功能入口。
 const navItems = [
   { to: '/dashboard', label: '管理看板', icon: LayoutDashboard, roles: ['ADMIN'] },
   { to: '/departments', label: '科室管理', icon: Hospital, roles: ['ADMIN'] },
@@ -33,6 +34,7 @@ const navItems = [
 const title = computed(() => route.meta.title || '医院挂号管理系统')
 const publicLayout = computed(() => Boolean(route.meta.publicLayout))
 const visibleNavItems = computed(() => {
+  // 挂号员只显示患者管理和现场挂号，管理员可看到全部后台模块。
   const role = auth.admin?.role || 'ADMIN'
   return navItems.filter((item) => item.roles.includes(role))
 })

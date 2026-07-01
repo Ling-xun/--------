@@ -51,9 +51,11 @@ public class DoctorSchedule {
     private Period period;
 
     @Column(nullable = false)
+    // 总号源数由管理员维护，不能小于已经预约的数量。
     private Integer totalSlots = 20;
 
     @Column(nullable = false)
+    // 已预约数由预约/取消流程维护，不能由前端直接编辑。
     private Integer bookedSlots = 0;
 
     @Column(nullable = false)

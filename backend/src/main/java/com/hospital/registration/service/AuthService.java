@@ -92,6 +92,7 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public PortalLoginResponse loginPatient(PortalLoginRequest request) {
+        // 患者端使用手机号登录，密码哈希为空的旧数据会被视为不可登录。
         String phone = PhoneNumbers.normalizeRequired(request.phone());
         Patient patient = patientRepository.findByPhone(phone)
                 .orElseThrow(() -> new BusinessException("患者手机号或密码错误"));
@@ -104,6 +105,7 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public PortalLoginResponse loginDoctor(PortalLoginRequest request) {
+        // 医生端同样使用手机号登录，便于医生直接进入个人工作台。
         String phone = PhoneNumbers.normalizeRequired(request.phone());
         Doctor doctor = doctorRepository.findByPhone(phone)
                 .orElseThrow(() -> new BusinessException("医生手机号或密码错误"));
@@ -115,6 +117,7 @@ public class AuthService {
     }
 
     public PortalSession validatePortal(String token, String expectedRole) {
+        // expectedRole 为空时只校验 token；有值时同时限制患者/医生角色。
         if (!StringUtils.hasText(token)) {
             return null;
         }

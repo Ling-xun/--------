@@ -51,6 +51,7 @@ public class DoctorController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
+        // 后台医生列表按姓名升序展示，分页参数由前端表格传入。
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "name"));
         return ApiResponse.ok(PageResponse.from(doctorService.findPage(departmentId, keyword, pageRequest)));
     }
@@ -84,6 +85,7 @@ public class DoctorController {
     }
 
     private void log(HttpServletRequest request, String action, Doctor doctor) {
+        // 增删改医生资料属于后台敏感操作，记录操作者和目标医生名称。
         AdminSession session = current(request);
         operationLogService.record(session.role(), session.displayName(), action, "医生", doctor.getId(), doctor.getName());
     }

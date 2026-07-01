@@ -5,10 +5,13 @@ import { CalendarCheck2, CircleCheck, Hospital, LogIn, Search, Stethoscope, User
 import { publicApi } from '../../api'
 import StatusBadge from '../../components/StatusBadge.vue'
 import {
+  formatIdCard,
   formatPhone,
   genderLabel,
+  isIdCardValid,
   isPhoneValid,
   money,
+  normalizeIdCard,
   normalizePhone,
   periodLabel,
   remainingSlots,
@@ -89,6 +92,10 @@ async function submitAppointment() {
     error.value = '请输入1开头的11位手机号'
     return
   }
+  if (patientForm.idCard && !isIdCardValid(patientForm.idCard)) {
+    error.value = '请输入18位身份证号，格式为xxxxxx xxxx xxxx xxxx'
+    return
+  }
   if (!selectedScheduleId.value) {
     error.value = '请选择可预约排班'
     return
@@ -99,7 +106,7 @@ async function submitAppointment() {
       ...patientForm,
       phone: normalizePhone(patientForm.phone),
       birthday: patientForm.birthday || null,
-      idCard: patientForm.idCard || null,
+      idCard: patientForm.idCard ? normalizeIdCard(patientForm.idCard) : null,
       scheduleId: Number(selectedScheduleId.value)
     }
     const result = await publicApi.createAppointment(payload)
@@ -137,6 +144,10 @@ function onPatientPhoneInput(event) {
 
 function onQueryPhoneInput(event) {
   queryForm.phone = formatPhone(event.target.value)
+}
+
+function onIdCardInput(event) {
+  patientForm.idCard = formatIdCard(event.target.value)
 }
 
 watch(selectedDepartmentId, async () => {
@@ -286,7 +297,15 @@ onMounted(async () => {
               </label>
               <label class="field">
                 <span>证件号</span>
-                <input v-model.trim="patientForm.idCard" class="input" maxlength="30" />
+                <input
+                  v-model="patientForm.idCard"
+                  class="input"
+                  maxlength="21"
+                  inputmode="text"
+                  placeholder="110101 1990 0101 001X"
+                  pattern="[0-9]{6} [0-9]{4} [0-9]{4} [0-9]{3}[0-9X]"
+                  @input="onIdCardInput"
+                />
               </label>
               <label class="field">
                 <span>出生日期</span>

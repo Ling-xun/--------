@@ -34,10 +34,12 @@ export function money(value) {
 }
 
 export function remainingSlots(schedule) {
+  // 后端返回 totalSlots/bookedSlots，前端展示时兜底避免负数余号。
   return Math.max(0, Number(schedule.totalSlots || 0) - Number(schedule.bookedSlots || 0))
 }
 
 export function today() {
+  // input[type=date] 和接口日期参数都使用 yyyy-MM-dd 格式。
   const now = new Date()
   const year = now.getFullYear()
   const month = String(now.getMonth() + 1).padStart(2, '0')
@@ -54,9 +56,29 @@ export function maskPhone(value) {
 
 export function maskIdCard(value) {
   if (!value) return '-'
-  const text = String(value)
+  const text = normalizeIdCard(value)
   if (text.length <= 8) return `${text.slice(0, 2)}****`
   return `${text.slice(0, 4)}********${text.slice(-4)}`
+}
+
+export function normalizeIdCard(value) {
+  // 输入时允许用户带空格分组，真正校验前先压缩为 18 位标准格式。
+  const text = String(value || '').toUpperCase().replace(/[^0-9X]/g, '')
+  const body = text.slice(0, 17).replace(/\D/g, '')
+  const tail = text.length > 17 ? text.slice(17).replace(/[^0-9X]/g, '').slice(0, 1) : ''
+  return `${body}${tail}`.slice(0, 18)
+}
+
+export function formatIdCard(value) {
+  const text = normalizeIdCard(value)
+  if (text.length <= 6) return text
+  if (text.length <= 10) return `${text.slice(0, 6)} ${text.slice(6)}`
+  if (text.length <= 14) return `${text.slice(0, 6)} ${text.slice(6, 10)} ${text.slice(10)}`
+  return `${text.slice(0, 6)} ${text.slice(6, 10)} ${text.slice(10, 14)} ${text.slice(14)}`
+}
+
+export function isIdCardValid(value) {
+  return /^\d{17}[\dX]$/.test(normalizeIdCard(value))
 }
 
 export function normalizePhone(value) {
@@ -64,6 +86,7 @@ export function normalizePhone(value) {
 }
 
 export function formatPhone(value) {
+  // 表单展示为 3-4-4 分组，提交接口前再通过 normalizePhone 去空格。
   const digits = normalizePhone(value)
   if (digits.length <= 3) return digits
   if (digits.length <= 7) return `${digits.slice(0, 3)} ${digits.slice(3)}`

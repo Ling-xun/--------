@@ -5,7 +5,17 @@ import { Edit, Plus, Search, Trash2 } from 'lucide-vue-next'
 import { patientApi } from '../../api'
 import ModalPanel from '../../components/ModalPanel.vue'
 import PageHeader from '../../components/PageHeader.vue'
-import { formatPhone, genderLabel, isPhoneValid, maskIdCard, maskPhone, normalizePhone } from '../../utils/format'
+import {
+  formatIdCard,
+  formatPhone,
+  genderLabel,
+  isIdCardValid,
+  isPhoneValid,
+  maskIdCard,
+  maskPhone,
+  normalizeIdCard,
+  normalizePhone
+} from '../../utils/format'
 
 const patients = ref([])
 const loading = ref(false)
@@ -70,7 +80,7 @@ function openEdit(item) {
   form.name = item.name
   form.gender = item.gender
   form.phone = formatPhone(item.phone)
-  form.idCard = item.idCard || ''
+  form.idCard = formatIdCard(item.idCard || '')
   form.password = ''
   form.birthday = item.birthday || ''
   form.address = item.address || ''
@@ -83,12 +93,16 @@ async function save() {
     error.value = '请输入1开头的11位手机号'
     return
   }
+  if (form.idCard && !isIdCardValid(form.idCard)) {
+    error.value = '请输入18位身份证号，格式为xxxxxx xxxx xxxx xxxx'
+    return
+  }
   try {
     const payload = {
       ...form,
       phone: normalizePhone(form.phone),
       birthday: form.birthday || null,
-      idCard: form.idCard || null
+      idCard: form.idCard ? normalizeIdCard(form.idCard) : null
     }
     if (editingId.value) {
       await patientApi.update(editingId.value, payload)
@@ -104,6 +118,10 @@ async function save() {
 
 function onPhoneInput(event) {
   form.phone = formatPhone(event.target.value)
+}
+
+function onIdCardInput(event) {
+  form.idCard = formatIdCard(event.target.value)
 }
 
 async function remove(item) {
@@ -227,7 +245,15 @@ onMounted(() => load(0))
         </label>
         <label class="field">
           <span>证件号</span>
-          <input v-model.trim="form.idCard" class="input" maxlength="30" />
+          <input
+            v-model="form.idCard"
+            class="input"
+            maxlength="21"
+            inputmode="text"
+            placeholder="110101 1990 0101 001X"
+            pattern="[0-9]{6} [0-9]{4} [0-9]{4} [0-9]{3}[0-9X]"
+            @input="onIdCardInput"
+          />
         </label>
         <label class="field">
           <span>登录密码</span>

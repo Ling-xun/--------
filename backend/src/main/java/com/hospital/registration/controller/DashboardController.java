@@ -21,6 +21,7 @@ public class DashboardController {
 
     @GetMapping("/stats")
     public ApiResponse<DashboardStats> stats() {
+        // 首页只需要一组聚合指标，具体统计逻辑放在 service 中复用和测试。
         return ApiResponse.ok(dashboardService.stats());
     }
 }
