@@ -11,6 +11,7 @@ public record PatientRequest(
         @NotNull Gender gender,
         @NotBlank @Size(max = 30) String phone,
         @Size(max = 30) String idCard,
+        @Size(max = 80) String password,
         LocalDate birthday,
         @Size(max = 200) String address
 ) {

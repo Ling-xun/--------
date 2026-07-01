@@ -1,5 +1,6 @@
 package com.hospital.registration.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -37,6 +38,10 @@ public class Patient {
 
     @Column(unique = true, length = 30)
     private String idCard;
+
+    @Column(length = 100)
+    @JsonIgnore
+    private String passwordHash;
 
     private LocalDate birthday;
 

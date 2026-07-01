@@ -6,8 +6,15 @@ import com.hospital.registration.entity.Doctor;
 import com.hospital.registration.exception.ResourceNotFoundException;
 import com.hospital.registration.repository.DepartmentRepository;
 import com.hospital.registration.repository.DoctorRepository;
+import com.hospital.registration.security.PasswordHasher;
+import com.hospital.registration.util.PhoneNumbers;
+import jakarta.persistence.criteria.Predicate;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -25,9 +32,28 @@ public class DoctorService {
             return doctorRepository.findByDepartmentIdOrderByNameAsc(departmentId);
         }
         if (StringUtils.hasText(keyword)) {
-            return doctorRepository.findByNameContainingIgnoreCaseOrderByNameAsc(keyword.trim());
+            return doctorRepository.findByNameContainingIgnoreCaseOrderByNameAsc(PhoneNumbers.normalizeSearchText(keyword));
         }
         return doctorRepository.findAllByOrderByNameAsc();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Doctor> findPage(Long departmentId, String keyword, Pageable pageable) {
+        Specification<Doctor> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (departmentId != null) {
+                predicates.add(criteriaBuilder.equal(root.get("department").get("id"), departmentId));
+            }
+            if (StringUtils.hasText(keyword)) {
+                String value = "%" + PhoneNumbers.normalizeSearchText(keyword) + "%";
+                predicates.add(criteriaBuilder.or(
+                        criteriaBuilder.like(root.get("name"), value),
+                        criteriaBuilder.like(root.get("phone"), value)
+                ));
+            }
+            return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
+        };
+        return doctorRepository.findAll(spec, pageable);
     }
 
     @Transactional(readOnly = true)
@@ -65,7 +91,12 @@ public class DoctorService {
         doctor.setName(request.name());
         doctor.setTitle(request.title());
         doctor.setSpecialty(request.specialty());
-        doctor.setPhone(request.phone());
+        doctor.setPhone(PhoneNumbers.normalizeOptional(request.phone()));
+        if (StringUtils.hasText(request.password())) {
+            doctor.setPasswordHash(PasswordHasher.hash(request.password()));
+        } else if (!StringUtils.hasText(doctor.getPasswordHash())) {
+            doctor.setPasswordHash(PasswordHasher.hash("123456"));
+        }
         doctor.setConsultationFee(request.consultationFee());
         doctor.setStatus(request.status());
         doctor.setDepartment(department);

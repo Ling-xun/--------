@@ -69,4 +69,5 @@ Authorization: Bearer <token>
 - `GET /api/public/doctors?departmentId=`
 - `GET /api/public/schedules?departmentId=&doctorId=&from=2026-05-22&to=2026-05-31`
 - `POST /api/public/appointments`
+- `GET /api/public/appointments?phone=`
 - `GET /api/public/appointments/{appointmentNo}?phone=`

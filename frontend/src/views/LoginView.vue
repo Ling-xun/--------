@@ -1,7 +1,7 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Hospital, LockKeyhole, LogIn, UserRound } from 'lucide-vue-next'
+import { Hospital, LockKeyhole, LogIn, Stethoscope, UserRound } from 'lucide-vue-next'
 import { useAuthStore } from '../store/auth'
 
 const route = useRoute()
@@ -40,14 +40,14 @@ async function submit() {
         </div>
       </div>
       <div class="login-metrics">
-        <div>
-          <strong>门诊挂号</strong>
-          <span>排班、号源、预约统一管理</span>
-        </div>
-        <div>
-          <strong>后台管理</strong>
-          <span>管理员账号登录后进入系统</span>
-        </div>
+        <RouterLink to="/patient/login" class="login-metric-link">
+          <strong>病人挂号</strong>
+          <span>登录后查看自己的预约记录</span>
+        </RouterLink>
+        <RouterLink to="/doctor/login" class="login-metric-link">
+          <strong>医生工作台</strong>
+          <span>查看预约并更新接诊状态</span>
+        </RouterLink>
       </div>
     </section>
 
@@ -57,6 +57,21 @@ async function submit() {
           <p class="eyebrow">Administrator</p>
           <h1 id="login-title">管理员登录</h1>
         </div>
+
+        <nav class="login-role-nav" aria-label="人员入口">
+          <RouterLink to="/patient/login" class="role-link">
+            <UserRound :size="16" />
+            病人
+          </RouterLink>
+          <RouterLink to="/doctor/login" class="role-link">
+            <Stethoscope :size="16" />
+            医生
+          </RouterLink>
+          <RouterLink to="/admin/login" class="role-link">
+            <LogIn :size="16" />
+            管理员
+          </RouterLink>
+        </nav>
 
         <form class="login-form" @submit.prevent="submit">
           <label class="field">

@@ -3,6 +3,7 @@ package com.hospital.registration.controller;
 import com.hospital.registration.dto.ApiResponse;
 import com.hospital.registration.dto.PublicAppointmentRequest;
 import com.hospital.registration.entity.Appointment;
+import com.hospital.registration.entity.AppointmentStatus;
 import com.hospital.registration.entity.Department;
 import com.hospital.registration.entity.Doctor;
 import com.hospital.registration.entity.DoctorSchedule;
@@ -10,8 +11,11 @@ import com.hospital.registration.entity.DoctorStatus;
 import com.hospital.registration.repository.DepartmentRepository;
 import com.hospital.registration.repository.DoctorRepository;
 import com.hospital.registration.repository.DoctorScheduleRepository;
+import com.hospital.registration.security.PortalSession;
 import com.hospital.registration.service.AppointmentService;
+import com.hospital.registration.service.AuthService;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -20,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,6 +42,7 @@ public class PublicController {
     private final DoctorRepository doctorRepository;
     private final DoctorScheduleRepository scheduleRepository;
     private final AppointmentService appointmentService;
+    private final AuthService authService;
 
     @GetMapping("/departments")
     public ApiResponse<List<Department>> departments() {
@@ -85,11 +91,90 @@ public class PublicController {
         return ApiResponse.ok("created", appointmentService.createPublic(request));
     }
 
+    @GetMapping("/appointments")
+    public ApiResponse<List<Appointment>> appointments(@RequestParam String phone) {
+        return ApiResponse.ok(appointmentService.findPublicByPhone(phone));
+    }
+
     @GetMapping("/appointments/{appointmentNo}")
     public ApiResponse<Appointment> appointment(
             @PathVariable String appointmentNo,
             @RequestParam String phone
     ) {
         return ApiResponse.ok(appointmentService.findPublic(appointmentNo, phone));
+    }
+
+    @GetMapping("/doctor/appointments")
+    public ApiResponse<List<Appointment>> doctorAppointments(
+            HttpServletRequest servletRequest,
+            @RequestParam(required = false) Long doctorId,
+            @RequestParam(required = false) String phone,
+            @RequestParam(required = false) AppointmentStatus status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) {
+        PortalSession session = authService.validatePortal(resolveBearer(servletRequest), AuthService.ROLE_DOCTOR);
+        if (session != null) {
+            return ApiResponse.ok(appointmentService.findForDoctorPortal(
+                    session.userId(), session.phone(), status, from, to
+            ));
+        }
+        if (doctorId == null || phone == null) {
+            throw new com.hospital.registration.exception.BusinessException("请先登录");
+        }
+        return ApiResponse.ok(appointmentService.findForDoctorPortal(doctorId, phone, status, from, to));
+    }
+
+    @PostMapping("/doctor/appointments/{id}/complete")
+    public ApiResponse<Appointment> completeDoctorAppointment(
+            HttpServletRequest servletRequest,
+            @PathVariable Long id,
+            @RequestParam(required = false) Long doctorId,
+            @RequestParam(required = false) String phone
+    ) {
+        PortalSession session = authService.validatePortal(resolveBearer(servletRequest), AuthService.ROLE_DOCTOR);
+        if (session != null) {
+            return ApiResponse.ok(appointmentService.completeForDoctorPortal(id, session.userId(), session.phone()));
+        }
+        if (doctorId == null || phone == null) {
+            throw new com.hospital.registration.exception.BusinessException("请先登录");
+        }
+        return ApiResponse.ok(appointmentService.completeForDoctorPortal(id, doctorId, phone));
+    }
+
+    @GetMapping("/patient/appointments")
+    public ApiResponse<List<Appointment>> patientAppointments(
+            HttpServletRequest servletRequest,
+            @RequestParam(required = false) AppointmentStatus status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) {
+        PortalSession session = requirePortal(servletRequest, AuthService.ROLE_PATIENT);
+        return ApiResponse.ok(appointmentService.findForPatientPortal(session.userId(), status, from, to));
+    }
+
+    @PostMapping("/patient/appointments/{id}/cancel")
+    public ApiResponse<Appointment> cancelPatientAppointment(
+            HttpServletRequest servletRequest,
+            @PathVariable Long id
+    ) {
+        PortalSession session = requirePortal(servletRequest, AuthService.ROLE_PATIENT);
+        return ApiResponse.ok(appointmentService.cancelForPatientPortal(id, session.userId()));
+    }
+
+    private PortalSession requirePortal(HttpServletRequest request, String role) {
+        PortalSession session = authService.validatePortal(resolveBearer(request), role);
+        if (session == null) {
+            throw new com.hospital.registration.exception.BusinessException("请先登录");
+        }
+        return session;
+    }
+
+    private String resolveBearer(HttpServletRequest request) {
+        String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (authorization != null && authorization.startsWith("Bearer ")) {
+            return authorization.substring(7);
+        }
+        return "";
     }
 }

@@ -4,13 +4,17 @@ import com.hospital.registration.dto.AppointmentCreateRequest;
 import com.hospital.registration.dto.PublicAppointmentRequest;
 import com.hospital.registration.entity.Appointment;
 import com.hospital.registration.entity.AppointmentStatus;
+import com.hospital.registration.entity.Doctor;
 import com.hospital.registration.entity.DoctorSchedule;
 import com.hospital.registration.entity.Patient;
 import com.hospital.registration.exception.BusinessException;
 import com.hospital.registration.exception.ResourceNotFoundException;
 import com.hospital.registration.repository.AppointmentRepository;
 import com.hospital.registration.repository.DoctorScheduleRepository;
+import com.hospital.registration.repository.DoctorRepository;
 import com.hospital.registration.repository.PatientRepository;
+import com.hospital.registration.security.PasswordHasher;
+import com.hospital.registration.util.PhoneNumbers;
 import jakarta.persistence.criteria.Predicate;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -19,6 +23,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -34,6 +40,7 @@ public class AppointmentService {
     private final AppointmentRepository appointmentRepository;
     private final DoctorScheduleRepository scheduleRepository;
     private final PatientRepository patientRepository;
+    private final DoctorRepository doctorRepository;
 
     @Transactional(readOnly = true)
     public List<Appointment> findAll(AppointmentStatus status, LocalDate visitDate, Long patientId) {
@@ -54,6 +61,28 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
+    public Page<Appointment> findPage(AppointmentStatus status, LocalDate visitDate, Long patientId, Pageable pageable) {
+        Specification<Appointment> spec = appointmentSpec(status, visitDate, patientId);
+        return appointmentRepository.findAll(spec, pageable);
+    }
+
+    private Specification<Appointment> appointmentSpec(AppointmentStatus status, LocalDate visitDate, Long patientId) {
+        return (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (status != null) {
+                predicates.add(criteriaBuilder.equal(root.get("status"), status));
+            }
+            if (visitDate != null) {
+                predicates.add(criteriaBuilder.equal(root.get("visitDate"), visitDate));
+            }
+            if (patientId != null) {
+                predicates.add(criteriaBuilder.equal(root.get("patient").get("id"), patientId));
+            }
+            return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
+        };
+    }
+
+    @Transactional(readOnly = true)
     public Appointment get(Long id) {
         return getById(id);
     }
@@ -67,7 +96,8 @@ public class AppointmentService {
 
     @Transactional
     public Appointment createPublic(PublicAppointmentRequest request) {
-        Patient patient = patientRepository.findByPhone(request.phone().trim())
+        String phone = PhoneNumbers.normalizeRequired(request.phone());
+        Patient patient = patientRepository.findByPhone(phone)
                 .orElseGet(Patient::new);
         if (patient.getId() != null && StringUtils.hasText(request.idCard())) {
             String currentIdCard = patient.getIdCard();
@@ -83,8 +113,11 @@ public class AppointmentService {
         }
         patient.setName(request.patientName());
         patient.setGender(request.gender());
-        patient.setPhone(request.phone().trim());
+        patient.setPhone(phone);
         patient.setIdCard(StringUtils.hasText(request.idCard()) ? request.idCard().trim() : patient.getIdCard());
+        if (!StringUtils.hasText(patient.getPasswordHash())) {
+            patient.setPasswordHash(PasswordHasher.hash("123456"));
+        }
         patient.setBirthday(request.birthday());
         patient.setAddress(request.address());
         Patient savedPatient = patientRepository.save(patient);
@@ -93,8 +126,78 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public Appointment findPublic(String appointmentNo, String phone) {
-        return appointmentRepository.findByAppointmentNoAndPatientPhone(appointmentNo, phone)
+        String normalizedPhone = PhoneNumbers.normalizeRequired(phone);
+        return appointmentRepository.findByAppointmentNoAndPatientPhone(appointmentNo, normalizedPhone)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Appointment> findPublicByPhone(String phone) {
+        String normalizedPhone = PhoneNumbers.normalizeRequired(phone);
+        return appointmentRepository.findByPatientPhoneOrderByCreatedAtDesc(normalizedPhone);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Appointment> findForDoctorPortal(Long doctorId, String phone, AppointmentStatus status,
+            LocalDate from, LocalDate to) {
+        validateDoctorAccess(doctorId, phone);
+        Specification<Appointment> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(criteriaBuilder.equal(root.get("doctor").get("id"), doctorId));
+            if (status != null) {
+                predicates.add(criteriaBuilder.equal(root.get("status"), status));
+            }
+            if (from != null) {
+                predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("visitDate"), from));
+            }
+            if (to != null) {
+                predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("visitDate"), to));
+            }
+            return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
+        };
+        Sort sort = Sort.by("visitDate").ascending()
+                .and(Sort.by("period").ascending())
+                .and(Sort.by("createdAt").ascending());
+        return appointmentRepository.findAll(spec, sort);
+    }
+
+    @Transactional
+    public Appointment completeForDoctorPortal(Long id, Long doctorId, String phone) {
+        validateDoctorAccess(doctorId, phone);
+        Appointment appointment = getById(id);
+        if (!appointment.getDoctor().getId().equals(doctorId)) {
+            throw new BusinessException("预约不属于当前医生");
+        }
+        return complete(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Appointment> findForPatientPortal(Long patientId, AppointmentStatus status, LocalDate from,
+            LocalDate to) {
+        Specification<Appointment> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(criteriaBuilder.equal(root.get("patient").get("id"), patientId));
+            if (status != null) {
+                predicates.add(criteriaBuilder.equal(root.get("status"), status));
+            }
+            if (from != null) {
+                predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("visitDate"), from));
+            }
+            if (to != null) {
+                predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("visitDate"), to));
+            }
+            return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
+        };
+        return appointmentRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "createdAt"));
+    }
+
+    @Transactional
+    public Appointment cancelForPatientPortal(Long id, Long patientId) {
+        Appointment appointment = getById(id);
+        if (!appointment.getPatient().getId().equals(patientId)) {
+            throw new BusinessException("预约不属于当前患者");
+        }
+        return cancel(id);
     }
 
     private Appointment createForPatient(Patient patient, Long scheduleId, String note) {
@@ -157,6 +260,16 @@ public class AppointmentService {
     private Appointment getById(Long id) {
         return appointmentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
+    }
+
+    private Doctor validateDoctorAccess(Long doctorId, String phone) {
+        Doctor doctor = doctorRepository.findById(doctorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
+        String normalizedPhone = PhoneNumbers.normalizeRequired(phone);
+        if (!normalizedPhone.equals(doctor.getPhone())) {
+            throw new BusinessException("医生手机号校验失败");
+        }
+        return doctor;
     }
 
     private String generateAppointmentNo() {

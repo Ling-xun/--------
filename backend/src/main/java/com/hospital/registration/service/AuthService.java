@@ -2,11 +2,19 @@ package com.hospital.registration.service;
 
 import com.hospital.registration.dto.AdminLoginRequest;
 import com.hospital.registration.dto.AdminLoginResponse;
+import com.hospital.registration.dto.PortalLoginRequest;
+import com.hospital.registration.dto.PortalLoginResponse;
 import com.hospital.registration.entity.AdminUser;
+import com.hospital.registration.entity.Doctor;
+import com.hospital.registration.entity.Patient;
 import com.hospital.registration.exception.BusinessException;
 import com.hospital.registration.repository.AdminUserRepository;
+import com.hospital.registration.repository.DoctorRepository;
+import com.hospital.registration.repository.PatientRepository;
 import com.hospital.registration.security.AdminSession;
 import com.hospital.registration.security.PasswordHasher;
+import com.hospital.registration.security.PortalSession;
+import com.hospital.registration.util.PhoneNumbers;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
@@ -21,9 +29,14 @@ import org.springframework.util.StringUtils;
 public class AuthService {
 
     private static final int SESSION_HOURS = 8;
+    public static final String ROLE_PATIENT = "PATIENT";
+    public static final String ROLE_DOCTOR = "DOCTOR";
 
     private final AdminUserRepository adminUserRepository;
+    private final PatientRepository patientRepository;
+    private final DoctorRepository doctorRepository;
     private final Map<String, AdminSession> sessions = new ConcurrentHashMap<>();
+    private final Map<String, PortalSession> portalSessions = new ConcurrentHashMap<>();
 
     @Transactional
     public AdminLoginResponse login(AdminLoginRequest request) {
@@ -43,10 +56,11 @@ public class AuthService {
                 admin.getId(),
                 admin.getUsername(),
                 admin.getDisplayName(),
+                admin.getRole().name(),
                 LocalDateTime.now().plusHours(SESSION_HOURS)
         );
         sessions.put(token, session);
-        return new AdminLoginResponse(token, session.username(), session.displayName());
+        return new AdminLoginResponse(token, session.username(), session.displayName(), session.role());
     }
 
     public AdminSession validate(String token) {
@@ -68,5 +82,66 @@ public class AuthService {
         if (StringUtils.hasText(token)) {
             sessions.remove(token);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public PortalLoginResponse loginPatient(PortalLoginRequest request) {
+        String phone = PhoneNumbers.normalizeRequired(request.phone());
+        Patient patient = patientRepository.findByPhone(phone)
+                .orElseThrow(() -> new BusinessException("患者手机号或密码错误"));
+        if (!StringUtils.hasText(patient.getPasswordHash())
+                || !PasswordHasher.matches(request.password(), patient.getPasswordHash())) {
+            throw new BusinessException("患者手机号或密码错误");
+        }
+        return createPortalSession(ROLE_PATIENT, patient.getId(), patient.getName(), patient.getPhone());
+    }
+
+    @Transactional(readOnly = true)
+    public PortalLoginResponse loginDoctor(PortalLoginRequest request) {
+        String phone = PhoneNumbers.normalizeRequired(request.phone());
+        Doctor doctor = doctorRepository.findByPhone(phone)
+                .orElseThrow(() -> new BusinessException("医生手机号或密码错误"));
+        if (!StringUtils.hasText(doctor.getPasswordHash())
+                || !PasswordHasher.matches(request.password(), doctor.getPasswordHash())) {
+            throw new BusinessException("医生手机号或密码错误");
+        }
+        return createPortalSession(ROLE_DOCTOR, doctor.getId(), doctor.getName(), doctor.getPhone());
+    }
+
+    public PortalSession validatePortal(String token, String expectedRole) {
+        if (!StringUtils.hasText(token)) {
+            return null;
+        }
+        PortalSession session = portalSessions.get(token);
+        if (session == null) {
+            return null;
+        }
+        if (session.expiresAt().isBefore(LocalDateTime.now())) {
+            portalSessions.remove(token);
+            return null;
+        }
+        if (StringUtils.hasText(expectedRole) && !expectedRole.equals(session.role())) {
+            return null;
+        }
+        return session;
+    }
+
+    public void logoutPortal(String token) {
+        if (StringUtils.hasText(token)) {
+            portalSessions.remove(token);
+        }
+    }
+
+    private PortalLoginResponse createPortalSession(String role, Long userId, String displayName, String phone) {
+        String token = UUID.randomUUID().toString().replace("-", "");
+        PortalSession session = new PortalSession(
+                userId,
+                role,
+                displayName,
+                phone,
+                LocalDateTime.now().plusHours(SESSION_HOURS)
+        );
+        portalSessions.put(token, session);
+        return new PortalLoginResponse(token, role, userId, displayName, phone);
     }
 }

@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CalendarPlus,
   ClipboardList,
+  FileClock,
   Hospital,
   LayoutDashboard,
   LogOut,
@@ -19,16 +20,21 @@ const router = useRouter()
 const auth = useAuthStore()
 
 const navItems = [
-  { to: '/dashboard', label: '管理看板', icon: LayoutDashboard },
-  { to: '/departments', label: '科室管理', icon: Hospital },
-  { to: '/doctors', label: '医生管理', icon: Stethoscope },
-  { to: '/patients', label: '患者管理', icon: UsersRound },
-  { to: '/schedules', label: '排班管理', icon: CalendarClock },
-  { to: '/appointments', label: '挂号预约', icon: CalendarPlus }
+  { to: '/dashboard', label: '管理看板', icon: LayoutDashboard, roles: ['ADMIN'] },
+  { to: '/departments', label: '科室管理', icon: Hospital, roles: ['ADMIN'] },
+  { to: '/doctors', label: '医生管理', icon: Stethoscope, roles: ['ADMIN'] },
+  { to: '/patients', label: '患者管理', icon: UsersRound, roles: ['ADMIN', 'REGISTRAR'] },
+  { to: '/schedules', label: '排班管理', icon: CalendarClock, roles: ['ADMIN'] },
+  { to: '/appointments', label: '现场挂号', icon: CalendarPlus, roles: ['ADMIN', 'REGISTRAR'] },
+  { to: '/operation-logs', label: '操作日志', icon: FileClock, roles: ['ADMIN'] }
 ]
 
 const title = computed(() => route.meta.title || '医院挂号管理系统')
 const publicLayout = computed(() => Boolean(route.meta.publicLayout))
+const visibleNavItems = computed(() => {
+  const role = auth.admin?.role || 'ADMIN'
+  return navItems.filter((item) => item.roles.includes(role))
+})
 
 async function logout() {
   await auth.logout()
@@ -50,7 +56,7 @@ async function logout() {
       </div>
 
       <nav class="nav-list" aria-label="主导航">
-        <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" class="nav-link">
+        <RouterLink v-for="item in visibleNavItems" :key="item.to" :to="item.to" class="nav-link">
           <component :is="item.icon" :size="19" />
           <span>{{ item.label }}</span>
         </RouterLink>

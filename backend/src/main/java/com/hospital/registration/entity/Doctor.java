@@ -1,5 +1,6 @@
 package com.hospital.registration.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -39,6 +40,10 @@ public class Doctor {
 
     @Column(length = 30)
     private String phone;
+
+    @Column(length = 100)
+    @JsonIgnore
+    private String passwordHash;
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal consultationFee = BigDecimal.ZERO;

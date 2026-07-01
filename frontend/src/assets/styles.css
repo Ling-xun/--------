@@ -331,6 +331,16 @@ button {
   text-align: center;
 }
 
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
@@ -483,6 +493,48 @@ button {
   font-size: 13px;
 }
 
+.role-nav,
+.login-role-nav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.role-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  background: #ffffff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.role-link.router-link-active,
+.role-link:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: #eff6ff;
+}
+
+.role-current,
+.role-current:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: #eff6ff;
+  cursor: default;
+}
+
+.role-link.button-like {
+  font: inherit;
+}
+
 .user-hero {
   display: flex;
   align-items: flex-end;
@@ -627,6 +679,12 @@ button {
   margin: 0;
 }
 
+.appointment-card dl + dl {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
 .appointment-card dl div {
   display: grid;
   gap: 3px;
@@ -640,6 +698,128 @@ button {
 .appointment-card dd {
   margin: 0;
   font-weight: 600;
+}
+
+.doctor-system {
+  min-height: 100vh;
+  background: #eef4fa;
+}
+
+.patient-system {
+  min-height: 100vh;
+  background: #eef4fa;
+}
+
+.doctor-hero {
+  display: flex;
+  align-items: flex-end;
+  min-height: 220px;
+  padding: 42px 32px 28px;
+  color: #ffffff;
+  background:
+    linear-gradient(rgba(23, 32, 51, 0.7), rgba(23, 32, 51, 0.86)),
+    url("https://images.unsplash.com/photo-1582750433449-648ed127bb54?auto=format&fit=crop&w=1800&q=80") center/cover;
+}
+
+.doctor-hero h1 {
+  margin: 6px 0 10px;
+  font-size: 36px;
+  line-height: 1.1;
+}
+
+.doctor-hero p {
+  max-width: 620px;
+  margin: 0;
+  color: #e2e8f0;
+}
+
+.patient-hero {
+  display: flex;
+  align-items: flex-end;
+  min-height: 220px;
+  padding: 42px 32px 28px;
+  color: #ffffff;
+  background:
+    linear-gradient(rgba(23, 32, 51, 0.68), rgba(23, 32, 51, 0.84)),
+    url("https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=1800&q=80") center/cover;
+}
+
+.patient-hero h1 {
+  margin: 6px 0 10px;
+  font-size: 36px;
+  line-height: 1.1;
+}
+
+.patient-hero p {
+  max-width: 620px;
+  margin: 0;
+  color: #e2e8f0;
+}
+
+.doctor-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.doctor-side,
+.doctor-main {
+  display: grid;
+  gap: 16px;
+}
+
+.doctor-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stat-card.compact {
+  min-height: 92px;
+  padding: 14px;
+}
+
+.doctor-schedule-list {
+  display: grid;
+  gap: 10px;
+}
+
+.schedule-mini {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-soft);
+}
+
+.schedule-mini span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.identity-card {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+
+.identity-card span {
+  color: #475569;
+  font-size: 13px;
+}
+
+.empty-state.compact {
+  padding: 16px 10px;
+}
+
+.doctor-table-wrap {
+  margin-top: 14px;
 }
 
 .login-page {
@@ -659,6 +839,18 @@ button {
   background:
     linear-gradient(rgba(23, 32, 51, 0.82), rgba(23, 32, 51, 0.88)),
     url("https://images.unsplash.com/photo-1586773860418-d37222d8fce3?auto=format&fit=crop&w=1600&q=80") center/cover;
+}
+
+.patient-login-visual {
+  background:
+    linear-gradient(rgba(23, 32, 51, 0.78), rgba(23, 32, 51, 0.88)),
+    url("https://images.unsplash.com/photo-1551076805-e1869033e561?auto=format&fit=crop&w=1600&q=80") center/cover;
+}
+
+.doctor-login-visual {
+  background:
+    linear-gradient(rgba(23, 32, 51, 0.78), rgba(23, 32, 51, 0.88)),
+    url("https://images.unsplash.com/photo-1550831107-1553da8c8464?auto=format&fit=crop&w=1600&q=80") center/cover;
 }
 
 .login-brand {
@@ -696,6 +888,23 @@ button {
   backdrop-filter: blur(8px);
 }
 
+.login-metric-link {
+  display: block;
+  min-height: 102px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 8px;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.11);
+  text-decoration: none;
+  backdrop-filter: blur(8px);
+}
+
+.login-metric-link:hover {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.16);
+}
+
 .login-metrics strong,
 .login-metrics span {
   display: block;
@@ -728,6 +937,15 @@ button {
 
 .login-heading {
   margin-bottom: 22px;
+}
+
+.login-role-nav {
+  width: 100%;
+  margin-bottom: 18px;
+}
+
+.login-role-nav .role-link {
+  flex: 1;
 }
 
 .login-heading h1 {
@@ -826,6 +1044,10 @@ button {
     grid-template-columns: 1fr;
   }
 
+  .doctor-layout {
+    grid-template-columns: 1fr;
+  }
+
   .schedule-list,
   .user-filters {
     grid-template-columns: 1fr;
@@ -873,15 +1095,46 @@ button {
   }
 
   .user-header {
+    align-items: flex-start;
+    flex-direction: column;
     padding: 12px 16px;
+  }
+
+  .role-nav,
+  .login-role-nav {
+    width: 100%;
+  }
+
+  .role-link {
+    flex: 1;
   }
 
   .user-hero {
     padding: 32px 16px 22px;
   }
 
+  .doctor-hero {
+    padding: 32px 16px 22px;
+  }
+
+  .patient-hero {
+    padding: 32px 16px 22px;
+  }
+
   .user-hero-copy h1 {
     font-size: 32px;
+  }
+
+  .doctor-hero h1 {
+    font-size: 32px;
+  }
+
+  .patient-hero h1 {
+    font-size: 32px;
+  }
+
+  .doctor-summary {
+    grid-template-columns: 1fr;
   }
 
   .user-content {

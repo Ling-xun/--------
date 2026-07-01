@@ -6,6 +6,7 @@ public record AdminSession(
         Long adminId,
         String username,
         String displayName,
+        String role,
         LocalDateTime expiresAt
 ) {
 }

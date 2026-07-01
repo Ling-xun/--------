@@ -31,7 +31,8 @@ export const useAuthStore = defineStore('auth', {
         this.token = result.token
         this.admin = {
           username: result.username,
-          displayName: result.displayName
+          displayName: result.displayName,
+          role: result.role
         }
         this.verified = true
         localStorage.setItem('admin_token', result.token)
@@ -65,7 +66,8 @@ export const useAuthStore = defineStore('auth', {
         const result = await authApi.me()
         this.admin = {
           username: result.username,
-          displayName: result.displayName
+          displayName: result.displayName,
+          role: result.role
         }
         this.verified = true
         localStorage.setItem('admin_user', JSON.stringify(this.admin))

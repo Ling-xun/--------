@@ -16,7 +16,7 @@ const editingId = ref(null)
 
 const filters = reactive({
   doctorId: '',
-  from: today(),
+  from: '',
   to: ''
 })
 

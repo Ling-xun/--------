@@ -5,7 +5,7 @@ import { appointmentApi, patientApi, scheduleApi } from '../../api'
 import ModalPanel from '../../components/ModalPanel.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
-import { money, periodLabel, remainingSlots, statusLabel, statusTone, today } from '../../utils/format'
+import { maskPhone, money, periodLabel, remainingSlots, statusLabel, statusTone, today } from '../../utils/format'
 
 const appointments = ref([])
 const patients = ref([])
@@ -13,6 +13,12 @@ const schedules = ref([])
 const loading = ref(false)
 const error = ref('')
 const showModal = ref(false)
+const pagination = reactive({
+  page: 0,
+  size: 10,
+  total: 0,
+  totalPages: 0
+})
 
 const filters = reactive({
   status: '',
@@ -48,15 +54,20 @@ async function loadSchedules() {
   schedules.value = await scheduleApi.list({ from: today() })
 }
 
-async function loadAppointments() {
+async function loadAppointments(page = pagination.page) {
   loading.value = true
   error.value = ''
   try {
-    const params = {}
+    const params = { page, size: pagination.size }
     if (filters.status) params.status = filters.status
     if (filters.visitDate) params.visitDate = filters.visitDate
     if (filters.patientId) params.patientId = filters.patientId
-    appointments.value = await appointmentApi.list(params)
+    const result = await appointmentApi.page(params)
+    appointments.value = result.records
+    pagination.page = result.page
+    pagination.size = result.size
+    pagination.total = result.total
+    pagination.totalPages = result.totalPages
   } catch (err) {
     error.value = err.message
   } finally {
@@ -78,7 +89,7 @@ async function save() {
       note: form.note
     })
     showModal.value = false
-    await Promise.all([loadAppointments(), loadSchedules()])
+    await Promise.all([loadAppointments(0), loadSchedules()])
   } catch (err) {
     error.value = err.message
   }
@@ -105,7 +116,7 @@ async function complete(item) {
 
 onMounted(async () => {
   await Promise.all([loadPatients(), loadSchedules()])
-  await loadAppointments()
+  await loadAppointments(0)
 })
 </script>
 
@@ -139,11 +150,13 @@ onMounted(async () => {
           <span>患者</span>
           <select v-model="filters.patientId" class="select">
             <option value="">全部患者</option>
-            <option v-for="item in patients" :key="item.id" :value="item.id">{{ item.name }} · {{ item.phone }}</option>
+            <option v-for="item in patients" :key="item.id" :value="item.id">
+              {{ item.name }} · {{ maskPhone(item.phone) }}
+            </option>
           </select>
         </label>
       </div>
-      <button class="btn" type="button" @click="loadAppointments">
+      <button class="btn" type="button" @click="loadAppointments(0)">
         <Search :size="17" />
         查询
       </button>
@@ -202,6 +215,23 @@ onMounted(async () => {
         </table>
       </div>
       <div v-if="!loading && appointments.length === 0" class="empty-state">暂无预约数据</div>
+      <div class="pagination-bar">
+        <span>共 {{ pagination.total }} 条</span>
+        <div class="button-row">
+          <button class="btn" type="button" :disabled="pagination.page <= 0" @click="loadAppointments(pagination.page - 1)">
+            上一页
+          </button>
+          <span>第 {{ pagination.page + 1 }} / {{ Math.max(pagination.totalPages, 1) }} 页</span>
+          <button
+            class="btn"
+            type="button"
+            :disabled="pagination.page + 1 >= pagination.totalPages"
+            @click="loadAppointments(pagination.page + 1)"
+          >
+            下一页
+          </button>
+        </div>
+      </div>
     </section>
 
     <ModalPanel v-if="showModal" title="新增预约" @close="showModal = false">
@@ -210,7 +240,9 @@ onMounted(async () => {
           <span>患者</span>
           <select v-model="form.patientId" class="select" required>
             <option value="" disabled>请选择患者</option>
-            <option v-for="item in patients" :key="item.id" :value="item.id">{{ item.name }} · {{ item.phone }}</option>
+            <option v-for="item in patients" :key="item.id" :value="item.id">
+              {{ item.name }} · {{ maskPhone(item.phone) }}
+            </option>
           </select>
         </label>
         <label class="field">

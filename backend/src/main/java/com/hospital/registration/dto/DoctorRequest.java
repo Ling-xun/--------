@@ -12,6 +12,7 @@ public record DoctorRequest(
         @NotBlank @Size(max = 60) String title,
         @Size(max = 100) String specialty,
         @Size(max = 30) String phone,
+        @Size(max = 80) String password,
         @NotNull @DecimalMin("0.00") BigDecimal consultationFee,
         @NotNull DoctorStatus status,
         @NotNull Long departmentId

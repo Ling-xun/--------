@@ -5,7 +5,7 @@ import { departmentApi, doctorApi } from '../../api'
 import ModalPanel from '../../components/ModalPanel.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
-import { doctorStatusLabel, money } from '../../utils/format'
+import { doctorStatusLabel, formatPhone, isPhoneValid, maskPhone, money, normalizePhone } from '../../utils/format'
 
 const doctors = ref([])
 const departments = ref([])
@@ -13,6 +13,12 @@ const loading = ref(false)
 const error = ref('')
 const showModal = ref(false)
 const editingId = ref(null)
+const pagination = reactive({
+  page: 0,
+  size: 10,
+  total: 0,
+  totalPages: 0
+})
 
 const filters = reactive({
   departmentId: '',
@@ -24,6 +30,7 @@ const form = reactive({
   title: '',
   specialty: '',
   phone: '',
+  password: '',
   consultationFee: 20,
   status: 'ACTIVE',
   departmentId: ''
@@ -35,6 +42,7 @@ function resetForm() {
   form.title = ''
   form.specialty = ''
   form.phone = ''
+  form.password = ''
   form.consultationFee = 20
   form.status = 'ACTIVE'
   form.departmentId = departments.value[0]?.id || ''
@@ -44,14 +52,19 @@ async function loadDepartments() {
   departments.value = await departmentApi.list()
 }
 
-async function loadDoctors() {
+async function loadDoctors(page = pagination.page) {
   loading.value = true
   error.value = ''
   try {
-    const params = {}
+    const params = { page, size: pagination.size }
     if (filters.departmentId) params.departmentId = filters.departmentId
     if (filters.keyword) params.keyword = filters.keyword
-    doctors.value = await doctorApi.list(params)
+    const result = await doctorApi.page(params)
+    doctors.value = result.records
+    pagination.page = result.page
+    pagination.size = result.size
+    pagination.total = result.total
+    pagination.totalPages = result.totalPages
   } catch (err) {
     error.value = err.message
   } finally {
@@ -69,7 +82,8 @@ function openEdit(item) {
   form.name = item.name
   form.title = item.title
   form.specialty = item.specialty || ''
-  form.phone = item.phone || ''
+  form.phone = formatPhone(item.phone || '')
+  form.password = ''
   form.consultationFee = Number(item.consultationFee || 0)
   form.status = item.status
   form.departmentId = item.department?.id || ''
@@ -78,9 +92,14 @@ function openEdit(item) {
 
 async function save() {
   error.value = ''
+  if (form.phone && !isPhoneValid(form.phone)) {
+    error.value = '请输入1开头的11位手机号'
+    return
+  }
   try {
     const payload = {
       ...form,
+      phone: form.phone ? normalizePhone(form.phone) : null,
       consultationFee: Number(form.consultationFee),
       departmentId: Number(form.departmentId)
     }
@@ -90,10 +109,14 @@ async function save() {
       await doctorApi.create(payload)
     }
     showModal.value = false
-    await loadDoctors()
+    await loadDoctors(editingId.value ? pagination.page : 0)
   } catch (err) {
     error.value = err.message
   }
+}
+
+function onPhoneInput(event) {
+  form.phone = formatPhone(event.target.value)
 }
 
 async function remove(item) {
@@ -108,7 +131,7 @@ async function remove(item) {
 
 onMounted(async () => {
   await loadDepartments()
-  await loadDoctors()
+  await loadDoctors(0)
 })
 </script>
 
@@ -137,7 +160,7 @@ onMounted(async () => {
           <input v-model.trim="filters.keyword" class="input" placeholder="输入姓名" />
         </label>
       </div>
-      <button class="btn" type="button" @click="loadDoctors">
+      <button class="btn" type="button" @click="loadDoctors(0)">
         <Search :size="17" />
         查询
       </button>
@@ -151,6 +174,7 @@ onMounted(async () => {
               <th>医生</th>
               <th>科室</th>
               <th>职称</th>
+              <th>联系电话</th>
               <th>专长</th>
               <th>挂号费</th>
               <th>状态</th>
@@ -162,6 +186,7 @@ onMounted(async () => {
               <td>{{ item.name }}</td>
               <td>{{ item.department?.name || '-' }}</td>
               <td>{{ item.title }}</td>
+              <td>{{ maskPhone(item.phone) }}</td>
               <td>{{ item.specialty || '-' }}</td>
               <td>{{ money(item.consultationFee) }}</td>
               <td>
@@ -185,6 +210,23 @@ onMounted(async () => {
         </table>
       </div>
       <div v-if="!loading && doctors.length === 0" class="empty-state">暂无医生数据</div>
+      <div class="pagination-bar">
+        <span>共 {{ pagination.total }} 条</span>
+        <div class="button-row">
+          <button class="btn" type="button" :disabled="pagination.page <= 0" @click="loadDoctors(pagination.page - 1)">
+            上一页
+          </button>
+          <span>第 {{ pagination.page + 1 }} / {{ Math.max(pagination.totalPages, 1) }} 页</span>
+          <button
+            class="btn"
+            type="button"
+            :disabled="pagination.page + 1 >= pagination.totalPages"
+            @click="loadDoctors(pagination.page + 1)"
+          >
+            下一页
+          </button>
+        </div>
+      </div>
     </section>
 
     <ModalPanel v-if="showModal" :title="editingId ? '编辑医生' : '新增医生'" @close="showModal = false">
@@ -206,7 +248,26 @@ onMounted(async () => {
         </label>
         <label class="field">
           <span>联系电话</span>
-          <input v-model.trim="form.phone" class="input" maxlength="30" />
+          <input
+            v-model="form.phone"
+            class="input"
+            maxlength="13"
+            autocomplete="tel"
+            inputmode="numeric"
+            placeholder="191 9285 2121"
+            pattern="1[0-9]{2} [0-9]{4} [0-9]{4}"
+            @input="onPhoneInput"
+          />
+        </label>
+        <label class="field">
+          <span>登录密码</span>
+          <input
+            v-model="form.password"
+            class="input"
+            type="password"
+            maxlength="80"
+            :placeholder="editingId ? '留空则不修改' : '默认 123456'"
+          />
         </label>
         <label class="field">
           <span>挂号费</span>

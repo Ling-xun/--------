@@ -3,7 +3,18 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { CalendarCheck2, CircleCheck, Hospital, LogIn, Search, Stethoscope, UserRound } from 'lucide-vue-next'
 import { publicApi } from '../../api'
 import StatusBadge from '../../components/StatusBadge.vue'
-import { genderLabel, money, periodLabel, remainingSlots, statusLabel, statusTone, today } from '../../utils/format'
+import {
+  formatPhone,
+  genderLabel,
+  isPhoneValid,
+  money,
+  normalizePhone,
+  periodLabel,
+  remainingSlots,
+  statusLabel,
+  statusTone,
+  today
+} from '../../utils/format'
 
 const departments = ref([])
 const doctors = ref([])
@@ -14,7 +25,8 @@ const submitting = ref(false)
 const selectedDepartmentId = ref('')
 const selectedDoctorId = ref('')
 const selectedScheduleId = ref('')
-const appointmentResult = ref(null)
+const appointmentResults = ref([])
+const querySearched = ref(false)
 
 const patientForm = reactive({
   patientName: '',
@@ -27,7 +39,6 @@ const patientForm = reactive({
 })
 
 const queryForm = reactive({
-  appointmentNo: '',
   phone: ''
 })
 
@@ -69,7 +80,12 @@ async function reloadOptions() {
 async function submitAppointment() {
   error.value = ''
   success.value = ''
-  appointmentResult.value = null
+  appointmentResults.value = []
+  querySearched.value = false
+  if (!isPhoneValid(patientForm.phone)) {
+    error.value = '请输入1开头的11位手机号'
+    return
+  }
   if (!selectedScheduleId.value) {
     error.value = '请选择可预约排班'
     return
@@ -78,12 +94,13 @@ async function submitAppointment() {
   try {
     const payload = {
       ...patientForm,
+      phone: normalizePhone(patientForm.phone),
       birthday: patientForm.birthday || null,
       idCard: patientForm.idCard || null,
       scheduleId: Number(selectedScheduleId.value)
     }
     const result = await publicApi.createAppointment(payload)
-    appointmentResult.value = result
+    appointmentResults.value = [result]
     success.value = `预约成功，预约号：${result.appointmentNo}`
     await loadSchedules()
   } catch (err) {
@@ -96,12 +113,27 @@ async function submitAppointment() {
 async function queryAppointment() {
   error.value = ''
   success.value = ''
-  appointmentResult.value = null
+  appointmentResults.value = []
+  querySearched.value = false
+  if (!isPhoneValid(queryForm.phone)) {
+    error.value = '请输入1开头的11位手机号'
+    return
+  }
+  const phone = normalizePhone(queryForm.phone)
   try {
-    appointmentResult.value = await publicApi.appointment(queryForm.appointmentNo.trim(), queryForm.phone.trim())
+    appointmentResults.value = await publicApi.appointmentsByPhone(phone)
+    querySearched.value = true
   } catch (err) {
     error.value = err.message
   }
+}
+
+function onPatientPhoneInput(event) {
+  patientForm.phone = formatPhone(event.target.value)
+}
+
+function onQueryPhoneInput(event) {
+  queryForm.phone = formatPhone(event.target.value)
 }
 
 watch(selectedDepartmentId, async () => {
@@ -136,17 +168,27 @@ onMounted(async () => {
         </div>
       </RouterLink>
 
-      <RouterLink to="/admin/login" class="btn">
-        <LogIn :size="17" />
-        管理员入口
-      </RouterLink>
+      <nav class="role-nav" aria-label="人员入口">
+        <RouterLink to="/patient/login" class="role-link">
+          <UserRound :size="16" />
+          病人登录
+        </RouterLink>
+        <RouterLink to="/doctor/login" class="role-link">
+          <Stethoscope :size="16" />
+          医生登录
+        </RouterLink>
+        <RouterLink to="/admin/login" class="role-link">
+          <LogIn :size="16" />
+          管理员
+        </RouterLink>
+      </nav>
     </header>
 
     <section class="user-hero">
       <div class="user-hero-copy">
         <p class="eyebrow">Patient Registration</p>
-        <h1>预约挂号</h1>
-        <p>选择科室、医生和可用排班，填写就诊人信息后提交预约。</p>
+        <h1>病人预约挂号</h1>
+        <p>选择科室、医生和可用排班，填写就诊人信息后提交预约，也可以用手机号查询就诊状态。</p>
       </div>
       <div class="hero-steps">
         <span>1 选科室</span>
@@ -226,7 +268,17 @@ onMounted(async () => {
               </label>
               <label class="field">
                 <span>手机号</span>
-                <input v-model.trim="patientForm.phone" class="input" required maxlength="30" />
+                <input
+                  v-model="patientForm.phone"
+                  class="input"
+                  required
+                  maxlength="13"
+                  autocomplete="tel"
+                  inputmode="numeric"
+                  placeholder="191 9285 2121"
+                  pattern="1[0-9]{2} [0-9]{4} [0-9]{4}"
+                  @input="onPatientPhoneInput"
+                />
               </label>
               <label class="field">
                 <span>证件号</span>
@@ -272,49 +324,58 @@ onMounted(async () => {
             </div>
             <form class="lookup-form" @submit.prevent="queryAppointment">
               <label class="field">
-                <span>预约号</span>
-                <input v-model.trim="queryForm.appointmentNo" class="input" required />
-              </label>
-              <label class="field">
                 <span>手机号</span>
-                <input v-model.trim="queryForm.phone" class="input" required />
+                <input
+                  v-model="queryForm.phone"
+                  class="input"
+                  required
+                  maxlength="13"
+                  autocomplete="tel"
+                  inputmode="numeric"
+                  placeholder="191 9285 2121"
+                  pattern="1[0-9]{2} [0-9]{4} [0-9]{4}"
+                  @input="onQueryPhoneInput"
+                />
               </label>
               <button class="btn" type="submit">查询</button>
             </form>
           </section>
 
-          <section v-if="appointmentResult" class="panel appointment-card">
+          <section v-if="appointmentResults.length || querySearched" class="panel appointment-card">
             <div class="section-title">
               <CalendarCheck2 :size="20" />
               <h2>预约信息</h2>
             </div>
-            <dl>
+            <div v-if="querySearched && appointmentResults.length === 0" class="empty-state compact">
+              暂无预约记录
+            </div>
+            <dl v-for="item in appointmentResults" :key="item.id">
               <div>
                 <dt>预约号</dt>
-                <dd>{{ appointmentResult.appointmentNo }}</dd>
+                <dd>{{ item.appointmentNo }}</dd>
               </div>
               <div>
                 <dt>患者</dt>
-                <dd>{{ appointmentResult.patient?.name }} · {{ genderLabel[appointmentResult.patient?.gender] }}</dd>
+                <dd>{{ item.patient?.name }} · {{ genderLabel[item.patient?.gender] }}</dd>
               </div>
               <div>
                 <dt>医生</dt>
-                <dd>{{ appointmentResult.doctor?.name }} · {{ appointmentResult.doctor?.department?.name }}</dd>
+                <dd>{{ item.doctor?.name }} · {{ item.doctor?.department?.name }}</dd>
               </div>
               <div>
                 <dt>就诊时间</dt>
-                <dd>{{ appointmentResult.visitDate }} {{ periodLabel[appointmentResult.period] }}</dd>
+                <dd>{{ item.visitDate }} {{ periodLabel[item.period] }}</dd>
               </div>
               <div>
                 <dt>费用</dt>
-                <dd>{{ money(appointmentResult.fee) }}</dd>
+                <dd>{{ money(item.fee) }}</dd>
               </div>
               <div>
                 <dt>状态</dt>
                 <dd>
                   <StatusBadge
-                    :label="statusLabel[appointmentResult.status]"
-                    :tone="statusTone[appointmentResult.status]"
+                    :label="statusLabel[item.status]"
+                    :tone="statusTone[item.status]"
                   />
                 </dd>
               </div>

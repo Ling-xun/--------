@@ -30,6 +30,12 @@ public class CorsConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(adminAuthInterceptor)
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/auth/login", "/api/public/**");
+                .excludePathPatterns(
+                        "/api/auth/login",
+                        "/api/auth/patient/login",
+                        "/api/auth/doctor/login",
+                        "/api/auth/portal/**",
+                        "/api/public/**"
+                );
     }
 }

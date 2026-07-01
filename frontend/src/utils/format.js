@@ -37,5 +37,38 @@ export function remainingSlots(schedule) {
 }
 
 export function today() {
-  return new Date().toISOString().slice(0, 10)
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+export function maskPhone(value) {
+  if (!value) return '-'
+  const text = normalizePhone(value)
+  if (text.length < 7) return formatPhone(value)
+  return `${text.slice(0, 3)} **** ${text.slice(-4)}`
+}
+
+export function maskIdCard(value) {
+  if (!value) return '-'
+  const text = String(value)
+  if (text.length <= 8) return `${text.slice(0, 2)}****`
+  return `${text.slice(0, 4)}********${text.slice(-4)}`
+}
+
+export function normalizePhone(value) {
+  return String(value || '').replace(/\D/g, '').slice(0, 11)
+}
+
+export function formatPhone(value) {
+  const digits = normalizePhone(value)
+  if (digits.length <= 3) return digits
+  if (digits.length <= 7) return `${digits.slice(0, 3)} ${digits.slice(3)}`
+  return `${digits.slice(0, 3)} ${digits.slice(3, 7)} ${digits.slice(7)}`
+}
+
+export function isPhoneValid(value) {
+  return /^1\d{10}$/.test(normalizePhone(value))
 }

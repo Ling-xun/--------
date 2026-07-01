@@ -6,7 +6,13 @@ const http = axios.create({
 })
 
 http.interceptors.request.use((config) => {
-  const token = localStorage.getItem('admin_token')
+  const url = config.url || ''
+  const portalPath = url.startsWith('/public/patient')
+    || url.startsWith('/public/doctor')
+    || url.startsWith('/auth/portal')
+  const token = portalPath
+    ? localStorage.getItem('portal_token')
+    : localStorage.getItem('admin_token')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }

@@ -4,7 +4,7 @@ import { Edit, Plus, Search, Trash2 } from 'lucide-vue-next'
 import { patientApi } from '../../api'
 import ModalPanel from '../../components/ModalPanel.vue'
 import PageHeader from '../../components/PageHeader.vue'
-import { genderLabel } from '../../utils/format'
+import { formatPhone, genderLabel, isPhoneValid, maskIdCard, maskPhone, normalizePhone } from '../../utils/format'
 
 const patients = ref([])
 const loading = ref(false)
@@ -12,12 +12,19 @@ const error = ref('')
 const showModal = ref(false)
 const editingId = ref(null)
 const keyword = ref('')
+const pagination = reactive({
+  page: 0,
+  size: 10,
+  total: 0,
+  totalPages: 0
+})
 
 const form = reactive({
   name: '',
   gender: 'OTHER',
   phone: '',
   idCard: '',
+  password: '',
   birthday: '',
   address: ''
 })
@@ -28,15 +35,23 @@ function resetForm() {
   form.gender = 'OTHER'
   form.phone = ''
   form.idCard = ''
+  form.password = ''
   form.birthday = ''
   form.address = ''
 }
 
-async function load() {
+async function load(page = pagination.page) {
   loading.value = true
   error.value = ''
   try {
-    patients.value = await patientApi.list(keyword.value ? { keyword: keyword.value } : {})
+    const params = { page, size: pagination.size }
+    if (keyword.value) params.keyword = keyword.value
+    const result = await patientApi.page(params)
+    patients.value = result.records
+    pagination.page = result.page
+    pagination.size = result.size
+    pagination.total = result.total
+    pagination.totalPages = result.totalPages
   } catch (err) {
     error.value = err.message
   } finally {
@@ -53,8 +68,9 @@ function openEdit(item) {
   editingId.value = item.id
   form.name = item.name
   form.gender = item.gender
-  form.phone = item.phone
+  form.phone = formatPhone(item.phone)
   form.idCard = item.idCard || ''
+  form.password = ''
   form.birthday = item.birthday || ''
   form.address = item.address || ''
   showModal.value = true
@@ -62,18 +78,31 @@ function openEdit(item) {
 
 async function save() {
   error.value = ''
+  if (!isPhoneValid(form.phone)) {
+    error.value = '请输入1开头的11位手机号'
+    return
+  }
   try {
-    const payload = { ...form, birthday: form.birthday || null, idCard: form.idCard || null }
+    const payload = {
+      ...form,
+      phone: normalizePhone(form.phone),
+      birthday: form.birthday || null,
+      idCard: form.idCard || null
+    }
     if (editingId.value) {
       await patientApi.update(editingId.value, payload)
     } else {
       await patientApi.create(payload)
     }
     showModal.value = false
-    await load()
+    await load(editingId.value ? pagination.page : 0)
   } catch (err) {
     error.value = err.message
   }
+}
+
+function onPhoneInput(event) {
+  form.phone = formatPhone(event.target.value)
 }
 
 async function remove(item) {
@@ -86,7 +115,7 @@ async function remove(item) {
   }
 }
 
-onMounted(load)
+onMounted(() => load(0))
 </script>
 
 <template>
@@ -103,9 +132,9 @@ onMounted(load)
     <section class="panel toolbar">
       <label class="field">
         <span>姓名或手机号</span>
-        <input v-model.trim="keyword" class="input" placeholder="输入关键词" @keyup.enter="load" />
+        <input v-model.trim="keyword" class="input" placeholder="输入关键词" @keyup.enter="load(0)" />
       </label>
-      <button class="btn" type="button" @click="load">
+      <button class="btn" type="button" @click="load(0)">
         <Search :size="17" />
         查询
       </button>
@@ -129,8 +158,8 @@ onMounted(load)
             <tr v-for="item in patients" :key="item.id">
               <td>{{ item.name }}</td>
               <td>{{ genderLabel[item.gender] }}</td>
-              <td>{{ item.phone }}</td>
-              <td>{{ item.idCard || '-' }}</td>
+              <td>{{ maskPhone(item.phone) }}</td>
+              <td>{{ maskIdCard(item.idCard) }}</td>
               <td>{{ item.birthday || '-' }}</td>
               <td>{{ item.address || '-' }}</td>
               <td>
@@ -148,6 +177,23 @@ onMounted(load)
         </table>
       </div>
       <div v-if="!loading && patients.length === 0" class="empty-state">暂无患者数据</div>
+      <div class="pagination-bar">
+        <span>共 {{ pagination.total }} 条</span>
+        <div class="button-row">
+          <button class="btn" type="button" :disabled="pagination.page <= 0" @click="load(pagination.page - 1)">
+            上一页
+          </button>
+          <span>第 {{ pagination.page + 1 }} / {{ Math.max(pagination.totalPages, 1) }} 页</span>
+          <button
+            class="btn"
+            type="button"
+            :disabled="pagination.page + 1 >= pagination.totalPages"
+            @click="load(pagination.page + 1)"
+          >
+            下一页
+          </button>
+        </div>
+      </div>
     </section>
 
     <ModalPanel v-if="showModal" :title="editingId ? '编辑患者' : '新增患者'" @close="showModal = false">
@@ -166,11 +212,31 @@ onMounted(load)
         </label>
         <label class="field">
           <span>手机号</span>
-          <input v-model.trim="form.phone" class="input" required maxlength="30" />
+          <input
+            v-model="form.phone"
+            class="input"
+            required
+            maxlength="13"
+            autocomplete="tel"
+            inputmode="numeric"
+            placeholder="191 9285 2121"
+            pattern="1[0-9]{2} [0-9]{4} [0-9]{4}"
+            @input="onPhoneInput"
+          />
         </label>
         <label class="field">
           <span>证件号</span>
           <input v-model.trim="form.idCard" class="input" maxlength="30" />
+        </label>
+        <label class="field">
+          <span>登录密码</span>
+          <input
+            v-model="form.password"
+            class="input"
+            type="password"
+            maxlength="80"
+            :placeholder="editingId ? '留空则不修改' : '默认 123456'"
+          />
         </label>
         <label class="field">
           <span>出生日期</span>

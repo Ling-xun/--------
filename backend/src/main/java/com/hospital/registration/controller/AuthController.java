@@ -4,9 +4,13 @@ import com.hospital.registration.dto.AdminLoginRequest;
 import com.hospital.registration.dto.AdminLoginResponse;
 import com.hospital.registration.dto.ApiResponse;
 import com.hospital.registration.dto.CurrentAdminResponse;
+import com.hospital.registration.dto.PortalLoginRequest;
+import com.hospital.registration.dto.PortalLoginResponse;
 import com.hospital.registration.security.AdminAuthInterceptor;
 import com.hospital.registration.security.AdminSession;
+import com.hospital.registration.security.PortalSession;
 import com.hospital.registration.service.AuthService;
+import com.hospital.registration.service.OperationLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,16 +27,33 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final OperationLogService operationLogService;
 
     @PostMapping("/login")
     public ApiResponse<AdminLoginResponse> login(@Valid @RequestBody AdminLoginRequest request) {
-        return ApiResponse.ok("login success", authService.login(request));
+        AdminLoginResponse response = authService.login(request);
+        operationLogService.record(response.role(), response.displayName(), "登录", "后台账号", null, response.username());
+        return ApiResponse.ok("login success", response);
+    }
+
+    @PostMapping("/patient/login")
+    public ApiResponse<PortalLoginResponse> patientLogin(@Valid @RequestBody PortalLoginRequest request) {
+        PortalLoginResponse response = authService.loginPatient(request);
+        operationLogService.record(response.role(), response.displayName(), "登录", "患者账号", response.id(), response.phone());
+        return ApiResponse.ok("login success", response);
+    }
+
+    @PostMapping("/doctor/login")
+    public ApiResponse<PortalLoginResponse> doctorLogin(@Valid @RequestBody PortalLoginRequest request) {
+        PortalLoginResponse response = authService.loginDoctor(request);
+        operationLogService.record(response.role(), response.displayName(), "登录", "医生账号", response.id(), response.phone());
+        return ApiResponse.ok("login success", response);
     }
 
     @GetMapping("/me")
     public ApiResponse<CurrentAdminResponse> me(HttpServletRequest request) {
         AdminSession session = (AdminSession) request.getAttribute(AdminAuthInterceptor.CURRENT_ADMIN);
-        return ApiResponse.ok(new CurrentAdminResponse(session.username(), session.displayName()));
+        return ApiResponse.ok(new CurrentAdminResponse(session.username(), session.displayName(), session.role()));
     }
 
     @PostMapping("/logout")
@@ -42,5 +63,34 @@ public class AuthController {
             authService.logout(authorization.substring(7));
         }
         return ApiResponse.ok(null);
+    }
+
+    @GetMapping("/portal/me")
+    public ApiResponse<PortalLoginResponse> portalMe(HttpServletRequest request) {
+        PortalSession session = authService.validatePortal(resolveBearer(request), null);
+        if (session == null) {
+            return ApiResponse.fail("请先登录");
+        }
+        return ApiResponse.ok(new PortalLoginResponse(
+                null,
+                session.role(),
+                session.userId(),
+                session.displayName(),
+                session.phone()
+        ));
+    }
+
+    @PostMapping("/portal/logout")
+    public ApiResponse<Void> portalLogout(HttpServletRequest request) {
+        authService.logoutPortal(resolveBearer(request));
+        return ApiResponse.ok(null);
+    }
+
+    private String resolveBearer(HttpServletRequest request) {
+        String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (authorization != null && authorization.startsWith("Bearer ")) {
+            return authorization.substring(7);
+        }
+        return "";
     }
 }

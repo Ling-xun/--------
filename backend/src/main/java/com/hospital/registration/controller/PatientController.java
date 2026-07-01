@@ -1,12 +1,19 @@
 package com.hospital.registration.controller;
 
 import com.hospital.registration.dto.ApiResponse;
+import com.hospital.registration.dto.PageResponse;
 import com.hospital.registration.dto.PatientRequest;
 import com.hospital.registration.entity.Patient;
+import com.hospital.registration.security.AdminAuthInterceptor;
+import com.hospital.registration.security.AdminSession;
+import com.hospital.registration.service.OperationLogService;
 import com.hospital.registration.service.PatientService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,10 +30,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class PatientController {
 
     private final PatientService patientService;
+    private final OperationLogService operationLogService;
 
     @GetMapping
     public ApiResponse<List<Patient>> list(@RequestParam(required = false) String keyword) {
         return ApiResponse.ok(patientService.findAll(keyword));
+    }
+
+    @GetMapping("/page")
+    public ApiResponse<PageResponse<Patient>> page(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return ApiResponse.ok(PageResponse.from(patientService.findPage(keyword, pageRequest)));
     }
 
     @GetMapping("/{id}")
@@ -35,18 +53,34 @@ public class PatientController {
     }
 
     @PostMapping
-    public ApiResponse<Patient> create(@Valid @RequestBody PatientRequest request) {
-        return ApiResponse.ok("created", patientService.create(request));
+    public ApiResponse<Patient> create(@Valid @RequestBody PatientRequest request, HttpServletRequest servletRequest) {
+        Patient patient = patientService.create(request);
+        log(servletRequest, "新增患者", patient);
+        return ApiResponse.ok("created", patient);
     }
 
     @PutMapping("/{id}")
-    public ApiResponse<Patient> update(@PathVariable Long id, @Valid @RequestBody PatientRequest request) {
-        return ApiResponse.ok(patientService.update(id, request));
+    public ApiResponse<Patient> update(@PathVariable Long id, @Valid @RequestBody PatientRequest request,
+            HttpServletRequest servletRequest) {
+        Patient patient = patientService.update(id, request);
+        log(servletRequest, "编辑患者", patient);
+        return ApiResponse.ok(patient);
     }
 
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> delete(@PathVariable Long id) {
+    public ApiResponse<Void> delete(@PathVariable Long id, HttpServletRequest servletRequest) {
         patientService.delete(id);
+        AdminSession session = current(servletRequest);
+        operationLogService.record(session.role(), session.displayName(), "删除患者", "患者", id, "");
         return ApiResponse.ok(null);
+    }
+
+    private void log(HttpServletRequest request, String action, Patient patient) {
+        AdminSession session = current(request);
+        operationLogService.record(session.role(), session.displayName(), action, "患者", patient.getId(), patient.getName());
+    }
+
+    private AdminSession current(HttpServletRequest request) {
+        return (AdminSession) request.getAttribute(AdminAuthInterceptor.CURRENT_ADMIN);
     }
 }

@@ -1,7 +1,10 @@
 package com.hospital.registration.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -29,7 +32,12 @@ public class AdminUser {
     private String displayName;
 
     @Column(nullable = false, length = 100)
+    @JsonIgnore
     private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private StaffRole role = StaffRole.ADMIN;
 
     @Column(nullable = false)
     private Boolean enabled = true;
