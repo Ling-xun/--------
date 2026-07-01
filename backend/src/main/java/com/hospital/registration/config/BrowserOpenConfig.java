@@ -9,6 +9,10 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+/**
+ * 浏览器自动打开配置。
+ * 打包演示时可通过 app.open-browser 控制后端启动后是否自动打开系统首页。
+ */
 public class BrowserOpenConfig {
 
     @Value("${app.open-browser:false}")

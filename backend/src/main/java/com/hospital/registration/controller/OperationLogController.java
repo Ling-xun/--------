@@ -14,6 +14,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 操作日志查询接口。
+ * 后台管理员可按角色、动作和日期范围分页查看关键操作记录。
+ */
 @RestController
 @RequestMapping("/api/operation-logs")
 @RequiredArgsConstructor

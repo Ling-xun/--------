@@ -1,4 +1,5 @@
 <script setup>
+// 现场挂号页面：后台人员可创建预约、取消预约、完成接诊并分页筛选记录。
 import { computed, onMounted, reactive, ref } from 'vue'
 import { CheckCircle2, Plus, Search, XCircle } from 'lucide-vue-next'
 import { appointmentApi, patientApi, scheduleApi } from '../../api'

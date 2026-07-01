@@ -17,6 +17,10 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 医生排班业务服务。
+ * 控制同一医生同一天同一时段只能有一条排班，并保护已被预约的排班不能随意删除。
+ */
 @Service
 @RequiredArgsConstructor
 public class ScheduleService {
@@ -50,6 +54,7 @@ public class ScheduleService {
 
     @Transactional
     public DoctorSchedule create(ScheduleRequest request) {
+        // 新增排班前先校验日期和唯一性，避免产生重复号源。
         validateScheduleDate(request.workDate());
         if (scheduleRepository.existsByDoctorIdAndWorkDateAndPeriod(request.doctorId(), request.workDate(), request.period())) {
             throw new BusinessException("Schedule already exists");
@@ -68,6 +73,7 @@ public class ScheduleService {
             throw new BusinessException("Schedule already exists");
         }
         if (request.totalSlots() < schedule.getBookedSlots()) {
+            // 总号源不能小于已预约数量，否则会破坏余号计算。
             throw new BusinessException("Total slots cannot be less than booked slots");
         }
         fill(schedule, request);
@@ -89,6 +95,7 @@ public class ScheduleService {
     }
 
     private void fill(DoctorSchedule schedule, ScheduleRequest request) {
+        // 表单只提交 doctorId，业务层负责查询完整医生对象并建立关联。
         Doctor doctor = doctorRepository.findById(request.doctorId())
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
         schedule.setDoctor(doctor);

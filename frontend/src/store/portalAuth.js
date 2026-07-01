@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { portalAuthApi } from '../api'
 
+// 患者和医生共用门户登录态，role 字段用于区分进入哪个工作区。
 function readUser() {
   const value = localStorage.getItem('portal_user')
   if (!value) return null
@@ -37,6 +38,7 @@ export const usePortalAuthStore = defineStore('portalAuth', {
       return this.login(() => portalAuthApi.doctorLogin(payload))
     },
     async login(request) {
+      // loginPatient/loginDoctor 传入不同 API，但成功后统一写入 portal_token 和 portal_user。
       this.loading = true
       this.error = ''
       try {
@@ -60,6 +62,7 @@ export const usePortalAuthStore = defineStore('portalAuth', {
       }
     },
     async verify(expectedRole = '') {
+      // expectedRole 用于防止患者 token 访问医生工作台，或医生 token 访问患者中心。
       if (!this.token) return false
       if (this.verified && (!expectedRole || this.role === expectedRole)) return true
       try {

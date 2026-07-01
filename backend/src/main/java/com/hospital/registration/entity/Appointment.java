@@ -23,6 +23,10 @@ import lombok.Setter;
 @Setter
 @Entity
 @Table(name = "appointments")
+/**
+ * 预约记录实体。
+ * 关联患者、医生和具体排班，并保存就诊日期、时段、费用和当前状态。
+ */
 public class Appointment {
 
     @Id
@@ -42,6 +46,7 @@ public class Appointment {
 
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "schedule_id", nullable = false)
+    // 保留排班引用，取消预约时需要根据它归还 bookedSlots。
     private DoctorSchedule schedule;
 
     @Column(nullable = false)
@@ -71,6 +76,7 @@ public class Appointment {
 
     @PrePersist
     void prePersist() {
+        // JPA 保存新记录前自动填充创建和更新时间。
         LocalDateTime now = LocalDateTime.now();
         createdAt = now;
         updatedAt = now;

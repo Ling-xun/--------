@@ -5,6 +5,7 @@ const http = axios.create({
   timeout: 12000
 })
 
+// 请求发出前自动携带 token。患者/医生门户和后台管理使用不同的本地存储键，互不影响。
 http.interceptors.request.use((config) => {
   const url = config.url || ''
   const portalPath = url.startsWith('/public/patient')
@@ -22,6 +23,7 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (response) => {
     const body = response.data
+    // 后端统一返回 ApiResponse，这里把成功响应拆成 data，让页面代码更简洁。
     if (body && Object.prototype.hasOwnProperty.call(body, 'success')) {
       if (!body.success) {
         return Promise.reject(new Error(body.message || '请求失败'))
@@ -33,6 +35,7 @@ http.interceptors.response.use(
   (error) => {
     const message = error.response?.data?.message || error.message || '网络异常'
     if (error.response?.status === 401) {
+      // 后台 token 失效时清理本地登录态，并带上 redirect 方便重新登录后返回原页面。
       localStorage.removeItem('admin_token')
       localStorage.removeItem('admin_user')
       if (window.location.pathname !== '/admin/login') {

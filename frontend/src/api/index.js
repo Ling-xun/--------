@@ -1,5 +1,6 @@
 import http from './http'
 
+// API 模块按业务域分组，页面只调用语义化方法，不直接拼接 URL。
 export const authApi = {
   login: (data) => http.post('/auth/login', data),
   me: () => http.get('/auth/me'),

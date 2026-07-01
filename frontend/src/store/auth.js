@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { authApi } from '../api'
 
+// 刷新页面时从 localStorage 恢复管理员信息，避免页面一刷新就丢失侧边栏状态。
 function readAdmin() {
   const value = localStorage.getItem('admin_user')
   if (!value) return null
@@ -56,6 +57,7 @@ export const useAuthStore = defineStore('auth', {
       }
     },
     async verify() {
+      // 首次进入受保护页面时向后端确认 token 是否仍有效。
       if (!this.token) {
         return false
       }

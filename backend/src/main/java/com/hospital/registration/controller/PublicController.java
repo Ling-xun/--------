@@ -33,6 +33,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 患者端和医生端共用的公开接口。
+ * 包含无需管理员登录的科室、医生、排班查询，以及患者预约和门户端操作。
+ */
 @RestController
 @RequestMapping("/api/public")
 @RequiredArgsConstructor
@@ -64,6 +68,7 @@ public class PublicController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
     ) {
+        // 患者只能看到今天及以后、已启用、有余号且医生仍在诊的排班。
         LocalDate start = from == null || from.isBefore(LocalDate.now()) ? LocalDate.now() : from;
         Specification<DoctorSchedule> spec = (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -163,6 +168,7 @@ public class PublicController {
     }
 
     private PortalSession requirePortal(HttpServletRequest request, String role) {
+        // 患者端/医生端接口使用独立门户 token，并校验访问者角色是否匹配。
         PortalSession session = authService.validatePortal(resolveBearer(request), role);
         if (session == null) {
             throw new com.hospital.registration.exception.BusinessException("请先登录");

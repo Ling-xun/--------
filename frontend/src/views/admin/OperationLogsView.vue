@@ -1,4 +1,5 @@
 <script setup>
+// 操作日志页面：分页查看后台关键操作，并按角色、动作和日期筛选。
 import { onMounted, reactive, ref } from 'vue'
 import { Search } from 'lucide-vue-next'
 import { operationLogApi } from '../../api'

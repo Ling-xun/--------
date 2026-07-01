@@ -19,6 +19,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+/**
+ * 医生资料业务服务。
+ * 负责医生查询、分页、增删改，以及医生门户初始密码的生成。
+ */
 @Service
 @RequiredArgsConstructor
 public class DoctorService {
@@ -86,6 +90,7 @@ public class DoctorService {
     }
 
     private void fill(Doctor doctor, DoctorRequest request) {
+        // 医生必须属于一个科室，保存前先校验科室是否存在。
         Department department = departmentRepository.findById(request.departmentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
         doctor.setName(request.name());
@@ -95,6 +100,7 @@ public class DoctorService {
         if (StringUtils.hasText(request.password())) {
             doctor.setPasswordHash(PasswordHasher.hash(request.password()));
         } else if (!StringUtils.hasText(doctor.getPasswordHash())) {
+            // 新建医生且未输入密码时，使用默认密码，方便演示医生端登录。
             doctor.setPasswordHash(PasswordHasher.hash("123456"));
         }
         doctor.setConsultationFee(request.consultationFee());

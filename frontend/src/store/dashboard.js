@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { dashboardApi } from '../api'
 
+// 管理看板状态仓库：集中保存首页统计数据、加载状态和错误信息。
 export const useDashboardStore = defineStore('dashboard', {
   state: () => ({
     stats: {

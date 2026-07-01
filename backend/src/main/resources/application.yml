@@ -1,16 +1,20 @@
+## 后端主配置文件：定义服务端口、MySQL 连接、JPA 行为、时间格式和跨域来源。
 server:
   port: 8080
 
 spring:
   application:
+    # 应用名会出现在日志和 Spring Boot 管理信息中。
     name: hospital-registration-system
   datasource:
+    # 数据库参数支持环境变量覆盖，便于本地开发和打包部署使用不同配置。
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:hospital_registration}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: ${MYSQL_USERNAME:root}
     password: ${MYSQL_PASSWORD:123456}
   jpa:
     hibernate:
+      # 课程设计阶段使用 update 自动补齐表结构，正式生产环境建议改为 validate 或迁移脚本。
       ddl-auto: update
     open-in-view: false
     show-sql: false
@@ -23,4 +27,5 @@ spring:
 
 app:
   cors:
+    # 允许 Vite 开发服务器访问后端接口。
     allowed-origins: http://localhost:5173,http://127.0.0.1:5173

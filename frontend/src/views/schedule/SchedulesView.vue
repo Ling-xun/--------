@@ -1,4 +1,5 @@
 <script setup>
+// 排班管理页面：维护医生出诊日期、时段、总号源和启用状态。
 import { onMounted, reactive, ref } from 'vue'
 import { Edit, Plus, Search, Trash2 } from 'lucide-vue-next'
 import { doctorApi, scheduleApi } from '../../api'

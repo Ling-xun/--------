@@ -13,6 +13,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 管理看板统计服务。
+ * 只做聚合查询，不修改数据，用于首页展示系统当前运行概况。
+ */
 @Service
 @RequiredArgsConstructor
 public class DashboardService {
@@ -25,6 +29,7 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public DashboardStats stats() {
+        // 今日排班和今日预约按当前服务器日期统计，适合现场演示。
         LocalDate today = LocalDate.now();
         return new DashboardStats(
                 departmentRepository.countByEnabledTrue(),

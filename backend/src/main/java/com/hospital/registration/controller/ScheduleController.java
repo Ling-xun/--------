@@ -19,6 +19,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 排班管理接口。
+ * 后台管理员通过该接口维护医生出诊日期、时段和号源数量。
+ */
 @RestController
 @RequestMapping("/api/schedules")
 @RequiredArgsConstructor

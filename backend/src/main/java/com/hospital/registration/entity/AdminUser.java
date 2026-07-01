@@ -19,6 +19,10 @@ import lombok.Setter;
 @Setter
 @Entity
 @Table(name = "admin_users")
+/**
+ * 后台用户实体。
+ * 区分管理员和挂号员角色，控制不同后台页面的访问权限。
+ */
 public class AdminUser {
 
     @Id
@@ -33,6 +37,7 @@ public class AdminUser {
 
     @Column(nullable = false, length = 100)
     @JsonIgnore
+    // 密码仅保存哈希，返回 JSON 时不暴露。
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)

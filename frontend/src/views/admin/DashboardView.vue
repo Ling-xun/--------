@@ -1,4 +1,5 @@
 <script setup>
+// 管理看板页面：展示系统核心统计指标，并支持手动刷新数据。
 import { computed, onMounted } from 'vue'
 import { RefreshCw } from 'lucide-vue-next'
 import PageHeader from '../../components/PageHeader.vue'

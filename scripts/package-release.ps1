@@ -2,6 +2,7 @@ param(
     [string]$Version = (Get-Date -Format "yyyyMMdd-HHmmss")
 )
 
+# 生成普通发布包：构建前端、打包后端 Jar，并复制数据库脚本和文档到 release 目录。
 $ErrorActionPreference = "Stop"
 
 $root = Resolve-Path "$PSScriptRoot\.."
@@ -21,12 +22,14 @@ if (Test-Path -LiteralPath $zipPath) {
 }
 
 Write-Output "Building frontend..."
+# 前端构建产物会被 Maven 复制到后端 static 目录中，实现单 Jar 部署。
 Push-Location $frontend
 npm install --no-audit --no-fund
 npm run build
 Pop-Location
 
 Write-Output "Building backend jar..."
+# 跳过测试可以加快期末演示包生成速度；正式交付前仍建议单独运行测试。
 Push-Location $backend
 mvn package -DskipTests
 Pop-Location
@@ -43,6 +46,7 @@ if (-not $jar) {
 }
 
 Copy-Item -LiteralPath $jar.FullName -Destination (Join-Path $packageDir "hospital-registration-system.jar")
+# 发布包保留启动脚本、初始化脚本、数据库脚本和 API 文档，方便在其他电脑部署。
 Copy-Item -LiteralPath (Join-Path $root "scripts\start-release.ps1") -Destination (Join-Path $packageDir "start.ps1")
 Copy-Item -LiteralPath (Join-Path $root "scripts\init-db.ps1") -Destination (Join-Path $packageDir "init-db.ps1")
 Copy-Item -LiteralPath (Join-Path $root "database\migrations") -Destination (Join-Path $packageDir "database\migrations") -Recurse

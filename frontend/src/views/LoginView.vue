@@ -1,4 +1,5 @@
 <script setup>
+// 管理员登录页面：后台管理员或挂号员登录后进入管理系统。
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Hospital, LockKeyhole, LogIn, Stethoscope, UserRound } from 'lucide-vue-next'

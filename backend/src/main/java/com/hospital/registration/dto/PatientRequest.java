@@ -6,6 +6,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
+/**
+ * 患者新增/编辑请求体。
+ * 手机号必填且唯一，密码为空时由服务层设置默认密码。
+ */
 public record PatientRequest(
         @NotBlank @Size(max = 60) String name,
         @NotNull Gender gender,

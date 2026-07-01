@@ -8,6 +8,10 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+/**
+ * 全局异常处理器。
+ * 将业务异常、资源不存在和参数校验错误统一包装成 ApiResponse，方便前端统一提示。
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 

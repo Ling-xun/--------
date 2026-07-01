@@ -1,4 +1,5 @@
 <script setup>
+// 后台管理主布局组件：根据路由 meta 决定显示管理框架还是公共页面。
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {

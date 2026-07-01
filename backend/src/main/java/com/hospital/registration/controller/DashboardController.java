@@ -8,6 +8,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 管理看板接口。
+ * 给后台首页提供科室、医生、患者、排班和预约数量统计。
+ */
 @RestController
 @RequestMapping("/api/dashboard")
 @RequiredArgsConstructor

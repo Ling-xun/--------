@@ -1,4 +1,5 @@
 <script setup>
+// 医生工作台页面：医生登录后查看自己的排班和预约，并完成接诊操作。
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { CalendarClock, CheckCircle2, Hospital, LogOut, RefreshCw, Search, Stethoscope } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

@@ -7,6 +7,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
+/**
+ * 医生新增/编辑请求体。
+ * 包含基础资料、登录密码、挂号费、状态以及所属科室 id。
+ */
 public record DoctorRequest(
         @NotBlank @Size(max = 60) String name,
         @NotBlank @Size(max = 60) String title,

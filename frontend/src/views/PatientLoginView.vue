@@ -1,4 +1,5 @@
 <script setup>
+// 患者登录页面：使用手机号和密码进入患者中心查看自己的预约。
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Hospital, LockKeyhole, LogIn, Stethoscope, UserRound } from 'lucide-vue-next'

@@ -1,4 +1,5 @@
 <script setup>
+// 医生登录页面：使用手机号和密码进入医生工作台。
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Hospital, LockKeyhole, LogIn, Stethoscope, UserRound } from 'lucide-vue-next'

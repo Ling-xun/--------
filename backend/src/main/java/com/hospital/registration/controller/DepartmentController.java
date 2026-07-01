@@ -16,6 +16,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 科室管理接口。
+ * 提供后台对科室基础资料的查询、新增、修改和删除功能。
+ */
 @RestController
 @RequestMapping("/api/departments")
 @RequiredArgsConstructor

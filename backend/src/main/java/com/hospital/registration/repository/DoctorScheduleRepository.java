@@ -11,6 +11,10 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+/**
+ * 医生排班数据访问接口。
+ * 除常规查询外，提供悲观锁查询以保护并发预约时的号源扣减。
+ */
 public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, Long>, JpaSpecificationExecutor<DoctorSchedule> {
 
     boolean existsByDoctorIdAndWorkDateAndPeriod(Long doctorId, LocalDate workDate, Period period);
@@ -21,5 +25,6 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from DoctorSchedule s where s.id = :id")
+    // 预约和取消时锁定排班行，保证 bookedSlots 更新不会互相覆盖。
     Optional<DoctorSchedule> findByIdForUpdate(@Param("id") Long id);
 }

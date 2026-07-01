@@ -1,4 +1,5 @@
 <script setup>
+// 医生管理页面：维护医生资料、所属科室、挂号费、状态和门户登录密码。
 import { onMounted, reactive, ref } from 'vue'
 import { Edit, Plus, Search, Trash2 } from 'lucide-vue-next'
 import { departmentApi, doctorApi } from '../../api'

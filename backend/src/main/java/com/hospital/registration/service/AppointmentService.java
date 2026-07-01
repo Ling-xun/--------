@@ -31,6 +31,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+/**
+ * 挂号预约核心业务服务。
+ * 负责预约创建、取消、完成、患者/医生门户查询等规则，是答辩时最核心的业务层。
+ */
 @Service
 @RequiredArgsConstructor
 public class AppointmentService {
@@ -67,6 +71,7 @@ public class AppointmentService {
     }
 
     private Specification<Appointment> appointmentSpec(AppointmentStatus status, LocalDate visitDate, Long patientId) {
+        // 使用 JPA Specification 组合动态查询条件，前端传什么筛什么。
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (status != null) {
@@ -96,6 +101,7 @@ public class AppointmentService {
 
     @Transactional
     public Appointment createPublic(PublicAppointmentRequest request) {
+        // 公开预约会先按手机号找到或创建患者，保证同一手机号对应同一患者档案。
         String phone = PhoneNumbers.normalizeRequired(request.phone());
         Patient patient = patientRepository.findByPhone(phone)
                 .orElseGet(Patient::new);
@@ -201,6 +207,7 @@ public class AppointmentService {
     }
 
     private Appointment createForPatient(Patient patient, Long scheduleId, String note) {
+        // 对排班加悲观锁，避免多人同时抢最后一个号时 bookedSlots 统计不准确。
         DoctorSchedule schedule = scheduleRepository.findByIdForUpdate(scheduleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Schedule not found"));
         if (!Boolean.TRUE.equals(schedule.getEnabled())) {
@@ -217,6 +224,7 @@ public class AppointmentService {
             throw new BusinessException("Patient already booked this schedule");
         }
 
+        // 创建预约和扣减余号放在同一个事务内，任何一步失败都会回滚。
         schedule.setBookedSlots(schedule.getBookedSlots() + 1);
         Appointment appointment = new Appointment();
         appointment.setAppointmentNo(generateAppointmentNo());
@@ -240,6 +248,7 @@ public class AppointmentService {
         }
         DoctorSchedule schedule = scheduleRepository.findByIdForUpdate(appointment.getSchedule().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Schedule not found"));
+        // 取消预约需要归还号源，Math.max 防止异常数据导致余号变成负数。
         schedule.setBookedSlots(Math.max(0, schedule.getBookedSlots() - 1));
         appointment.setStatus(AppointmentStatus.CANCELLED);
         appointment.setCancelledAt(LocalDateTime.now());
@@ -273,6 +282,7 @@ public class AppointmentService {
     }
 
     private String generateAppointmentNo() {
+        // 预约号由时间戳加四位随机数组成，便于患者查询且基本避免重复。
         int random = ThreadLocalRandom.current().nextInt(1000, 10000);
         return "REG" + LocalDateTime.now().format(NO_FORMATTER) + random;
     }

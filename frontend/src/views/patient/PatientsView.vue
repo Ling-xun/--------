@@ -1,4 +1,5 @@
 <script setup>
+// 患者管理页面：后台维护患者档案，并支持手机号、姓名关键字分页查询。
 import { onMounted, reactive, ref } from 'vue'
 import { Edit, Plus, Search, Trash2 } from 'lucide-vue-next'
 import { patientApi } from '../../api'

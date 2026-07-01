@@ -29,6 +29,10 @@ import lombok.Setter;
                 columnNames = {"doctor_id", "work_date", "period"}
         )
 )
+/**
+ * 医生排班实体。
+ * uniqueConstraints 保证同一医生在同一天同一时段不会重复排班。
+ */
 public class DoctorSchedule {
 
     @Id
@@ -62,6 +66,7 @@ public class DoctorSchedule {
     private LocalDateTime updatedAt;
 
     public int remainingSlots() {
+        // 前端可直接使用该值展示余号，后端也可用于业务判断。
         return Math.max(0, totalSlots - bookedSlots);
     }
 

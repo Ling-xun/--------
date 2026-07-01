@@ -15,6 +15,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+/**
+ * 操作日志服务。
+ * 记录关键后台操作，并支持按角色、动作和日期范围分页查询。
+ */
 @Service
 @RequiredArgsConstructor
 public class OperationLogService {
@@ -23,6 +27,7 @@ public class OperationLogService {
 
     @Transactional
     public void record(String actorRole, String actorName, String action, String targetType, Long targetId, String detail) {
+        // 控制器传入操作者和目标对象，服务层统一落库。
         OperationLog log = new OperationLog();
         log.setActorRole(actorRole);
         log.setActorName(actorName);
@@ -35,6 +40,7 @@ public class OperationLogService {
 
     @Transactional(readOnly = true)
     public Page<OperationLog> findAll(String actorRole, String action, LocalDate from, LocalDate to, Pageable pageable) {
+        // Specification 让日志查询条件可以按需组合，便于后台筛选。
         Specification<OperationLog> spec = (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (StringUtils.hasText(actorRole)) {

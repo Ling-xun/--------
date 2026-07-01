@@ -16,6 +16,10 @@ import lombok.Setter;
 @Setter
 @Entity
 @Table(name = "departments")
+/**
+ * 科室实体。
+ * 用于维护医院科室基础信息，并作为医生资料和患者预约筛选的上级分类。
+ */
 public class Department {
 
     @Id

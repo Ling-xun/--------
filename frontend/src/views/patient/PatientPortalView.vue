@@ -1,4 +1,5 @@
 <script setup>
+// 患者中心页面：患者登录后查看个人预约、按条件筛选并取消未就诊预约。
 import { computed, onMounted, reactive, ref } from 'vue'
 import { CalendarCheck2, Hospital, LogOut, Plus, RefreshCw, UserRound, XCircle } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

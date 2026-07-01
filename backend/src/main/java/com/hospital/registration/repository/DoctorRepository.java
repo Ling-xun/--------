@@ -7,6 +7,10 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
+/**
+ * 医生数据访问接口。
+ * 支持按科室、状态、手机号和姓名查询，并支持分页动态筛选。
+ */
 public interface DoctorRepository extends JpaRepository<Doctor, Long>, JpaSpecificationExecutor<Doctor> {
 
     long countByStatus(DoctorStatus status);

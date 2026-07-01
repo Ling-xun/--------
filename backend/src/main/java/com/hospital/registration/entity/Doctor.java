@@ -23,6 +23,10 @@ import lombok.Setter;
 @Setter
 @Entity
 @Table(name = "doctors")
+/**
+ * 医生实体。
+ * 保存医生基础资料、挂号费、在诊状态，并通过 department 关联所属科室。
+ */
 public class Doctor {
 
     @Id
@@ -43,6 +47,7 @@ public class Doctor {
 
     @Column(length = 100)
     @JsonIgnore
+    // 密码哈希不返回给前端，避免接口响应暴露敏感信息。
     private String passwordHash;
 
     @Column(nullable = false, precision = 10, scale = 2)

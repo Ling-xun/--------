@@ -21,6 +21,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 登录认证控制器。
+ * 管理员、患者、医生三类入口共用 AuthService 生成和校验 token。
+ */
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -52,6 +56,7 @@ public class AuthController {
 
     @GetMapping("/me")
     public ApiResponse<CurrentAdminResponse> me(HttpServletRequest request) {
+        // AdminAuthInterceptor 已经把当前管理员会话放进 request，控制器只负责返回前端需要的字段。
         AdminSession session = (AdminSession) request.getAttribute(AdminAuthInterceptor.CURRENT_ADMIN);
         return ApiResponse.ok(new CurrentAdminResponse(session.username(), session.displayName(), session.role()));
     }
@@ -87,6 +92,7 @@ public class AuthController {
     }
 
     private String resolveBearer(HttpServletRequest request) {
+        // 前端使用 Authorization: Bearer <token> 的标准格式传递登录态。
         String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (authorization != null && authorization.startsWith("Bearer ")) {
             return authorization.substring(7);

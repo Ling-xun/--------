@@ -24,6 +24,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+/**
+ * 登录会话服务。
+ * 本项目为课程设计，使用内存 Map 保存 token；生产环境可替换为 Redis 或数据库会话表。
+ */
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -40,6 +44,7 @@ public class AuthService {
 
     @Transactional
     public AdminLoginResponse login(AdminLoginRequest request) {
+        // 登录流程：查账号 -> 校验启用状态 -> 校验密码哈希 -> 生成 8 小时有效 token。
         AdminUser admin = adminUserRepository.findByUsername(request.username().trim())
                 .orElseThrow(() -> new BusinessException("管理员账号或密码错误"));
         if (!Boolean.TRUE.equals(admin.getEnabled())) {
@@ -64,6 +69,7 @@ public class AuthService {
     }
 
     public AdminSession validate(String token) {
+        // 每次访问后台接口时都会走这里，过期 token 会被及时清理。
         if (!StringUtils.hasText(token)) {
             return null;
         }
@@ -133,6 +139,7 @@ public class AuthService {
     }
 
     private PortalLoginResponse createPortalSession(String role, Long userId, String displayName, String phone) {
+        // 患者和医生共用门户会话结构，通过 role 区分身份。
         String token = UUID.randomUUID().toString().replace("-", "");
         PortalSession session = new PortalSession(
                 userId,

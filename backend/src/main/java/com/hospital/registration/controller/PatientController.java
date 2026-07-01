@@ -24,6 +24,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 患者管理接口。
+ * 给后台挂号员和管理员维护患者档案，并记录患者资料变更日志。
+ */
 @RestController
 @RequestMapping("/api/patients")
 @RequiredArgsConstructor

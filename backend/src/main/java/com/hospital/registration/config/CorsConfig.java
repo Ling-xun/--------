@@ -8,6 +8,9 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+/**
+ * Web 层统一配置：处理前端跨域请求，并给后台管理接口挂载登录拦截器。
+ */
 @Configuration
 @RequiredArgsConstructor
 public class CorsConfig implements WebMvcConfigurer {
@@ -19,6 +22,7 @@ public class CorsConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+        // 前后端分离开发时，Vue 端口和后端端口不同，需要开放 /api 下的跨域访问。
         registry.addMapping("/api/**")
                 .allowedOrigins(allowedOrigins)
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
@@ -28,6 +32,7 @@ public class CorsConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        // 管理后台接口默认需要管理员 token；登录、患者/医生端和公共挂号接口放行。
         registry.addInterceptor(adminAuthInterceptor)
                 .addPathPatterns("/api/**")
                 .excludePathPatterns(

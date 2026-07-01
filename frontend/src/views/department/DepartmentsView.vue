@@ -1,4 +1,5 @@
 <script setup>
+// 科室管理页面：维护科室名称、位置、简介和启用状态。
 import { onMounted, reactive, ref } from 'vue'
 import { Edit, Plus, Trash2 } from 'lucide-vue-next'
 import { departmentApi } from '../../api'

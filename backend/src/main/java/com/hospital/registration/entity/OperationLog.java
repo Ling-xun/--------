@@ -15,6 +15,10 @@ import lombok.Setter;
 @Setter
 @Entity
 @Table(name = "operation_logs")
+/**
+ * 操作日志实体。
+ * 记录操作者、操作动作和目标对象，便于后台审计和答辩演示。
+ */
 public class OperationLog {
 
     @Id

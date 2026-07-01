@@ -1,4 +1,5 @@
 <script setup>
+// 患者公开挂号首页：提供科室/医生/排班筛选、预约提交和手机号查询预约。
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { CalendarCheck2, CircleCheck, Hospital, LogIn, Search, Stethoscope, UserRound } from 'lucide-vue-next'
 import { publicApi } from '../../api'
@@ -44,6 +45,7 @@ const queryForm = reactive({
 
 const selectedSchedule = computed(() => schedules.value.find((item) => item.id === Number(selectedScheduleId.value)))
 
+// 首页加载科室后，再按筛选条件联动加载医生和可预约排班。
 async function loadDepartments() {
   departments.value = await publicApi.departments()
 }
@@ -78,6 +80,7 @@ async function reloadOptions() {
 }
 
 async function submitAppointment() {
+  // 提交前先做前端基础校验，后端仍会再次校验号源、手机号和患者信息。
   error.value = ''
   success.value = ''
   appointmentResults.value = []
@@ -137,6 +140,7 @@ function onQueryPhoneInput(event) {
 }
 
 watch(selectedDepartmentId, async () => {
+  // 科室变化会影响可选医生和排班，需要清空下级选择后重新加载。
   selectedDoctorId.value = ''
   selectedScheduleId.value = ''
   await reloadOptions()

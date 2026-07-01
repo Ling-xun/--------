@@ -20,6 +20,10 @@ import lombok.Setter;
 @Setter
 @Entity
 @Table(name = "patients")
+/**
+ * 患者实体。
+ * 手机号用于登录和预约查询，身份证号用于辅助确认患者身份。
+ */
 public class Patient {
 
     @Id
@@ -41,6 +45,7 @@ public class Patient {
 
     @Column(length = 100)
     @JsonIgnore
+    // 登录密码只保存哈希值，接口序列化时忽略该字段。
     private String passwordHash;
 
     private LocalDate birthday;

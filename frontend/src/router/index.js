@@ -16,6 +16,7 @@ import { useAuthStore } from '../store/auth'
 import { usePortalAuthStore } from '../store/portalAuth'
 
 const routes = [
+  // publicLayout 表示使用患者/医生端的简洁布局；requiresAuth 表示需要后台管理员登录。
   { path: '/', name: 'user-home', component: UserHomeView, meta: { title: '用户挂号', publicLayout: true } },
   { path: '/user', redirect: '/patient/login' },
   { path: '/patient/login', name: 'patient-login', component: PatientLoginView, meta: { title: '病人登录', publicLayout: true } },
@@ -54,6 +55,7 @@ function isPortalLogin(name) {
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
   const portalAuth = usePortalAuthStore()
+  // 患者中心和医生工作台先校验门户 token，并根据路由要求限制角色。
   if (to.meta.portalRole) {
     const expectedRole = String(to.meta.portalRole)
     const verified = await portalAuth.verify()
@@ -71,6 +73,7 @@ router.beforeEach(async (to) => {
     }
   }
   if (to.meta.requiresAuth) {
+    // 管理后台路由需要管理员 token；不同页面再通过 adminRoles 做角色授权。
     if (!auth.isLoggedIn) {
       return { name: 'login', query: { redirect: to.fullPath } }
     }

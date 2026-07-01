@@ -10,6 +10,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 科室资料业务服务。
+ * 科室是医生和患者筛选排班的基础数据，因此名称需要保持唯一。
+ */
 @Service
 @RequiredArgsConstructor
 public class DepartmentService {
@@ -28,6 +32,7 @@ public class DepartmentService {
 
     @Transactional
     public Department create(DepartmentRequest request) {
+        // 科室名称用于下拉筛选和展示，重复名称会让用户难以区分。
         if (departmentRepository.existsByName(request.name())) {
             throw new BusinessException("Department name already exists");
         }

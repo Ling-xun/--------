@@ -4,6 +4,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
+/**
+ * 密码哈希工具类。
+ * 使用 SHA-256 保存密码摘要，避免数据库直接保存明文密码。
+ */
 public final class PasswordHasher {
 
     public static final String PREFIX = "SHA256$";
@@ -16,6 +20,7 @@ public final class PasswordHasher {
     }
 
     public static boolean matches(String rawPassword, String storedHash) {
+        // 使用 MessageDigest.isEqual 做恒定时间比较，减少简单时序攻击风险。
         if (storedHash == null || !storedHash.startsWith(PREFIX)) {
             return false;
         }

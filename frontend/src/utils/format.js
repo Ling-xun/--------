@@ -27,6 +27,7 @@ export const doctorStatusLabel = {
   INACTIVE: '停诊'
 }
 
+// 这里集中处理页面展示格式，避免各个组件重复写手机号、金额、状态等转换逻辑。
 export function money(value) {
   const number = Number(value || 0)
   return `￥${number.toFixed(2)}`

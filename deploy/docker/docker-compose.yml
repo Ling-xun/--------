@@ -1,3 +1,4 @@
+## 本地 Docker 数据库编排文件：用于快速启动 MySQL 并自动导入建表和种子数据。
 services:
   mysql:
     image: mysql:8.0
@@ -8,6 +9,7 @@ services:
     ports:
       - "3306:3306"
     volumes:
+      # 首次创建容器时，MySQL 会自动执行 docker-entrypoint-initdb.d 目录下的 SQL。
       - mysql-data:/var/lib/mysql
       - ../../database/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
       - ../../database/seed/001_seed.sql:/docker-entrypoint-initdb.d/002_seed.sql:ro

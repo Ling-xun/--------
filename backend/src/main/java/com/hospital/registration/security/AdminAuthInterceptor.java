@@ -12,6 +12,10 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+/**
+ * 后台管理接口拦截器。
+ * 在 controller 执行前统一校验管理员 token，避免每个接口重复写登录判断。
+ */
 @Component
 @RequiredArgsConstructor
 public class AdminAuthInterceptor implements HandlerInterceptor {
@@ -29,6 +33,7 @@ public class AdminAuthInterceptor implements HandlerInterceptor {
         String token = resolveToken(request);
         AdminSession session = authService.validate(token);
         if (session == null) {
+            // 未登录或 token 过期时直接返回统一 JSON，前端据此跳转登录页。
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.setCharacterEncoding("UTF-8");

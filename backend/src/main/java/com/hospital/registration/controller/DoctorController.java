@@ -24,6 +24,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 医生管理接口。
+ * 支持按科室或关键字查询医生，并在增删改时记录后台操作日志。
+ */
 @RestController
 @RequestMapping("/api/doctors")
 @RequiredArgsConstructor

@@ -8,6 +8,9 @@ public final class PhoneNumbers {
     private PhoneNumbers() {
     }
 
+    /**
+     * 必填手机号标准化：去掉空格并校验为 1 开头的 11 位数字。
+     */
     public static String normalizeRequired(String value) {
         if (!StringUtils.hasText(value)) {
             throw new BusinessException("请输入手机号");
@@ -22,6 +25,9 @@ public final class PhoneNumbers {
         return normalize(value);
     }
 
+    /**
+     * 搜索框允许输入带空格的手机号，查询前统一去空格，提高匹配成功率。
+     */
     public static String normalizeSearchText(String value) {
         if (!StringUtils.hasText(value)) {
             return value;

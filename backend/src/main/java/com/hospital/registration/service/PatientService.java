@@ -17,6 +17,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+/**
+ * 患者资料业务服务。
+ * 负责患者档案查询、分页、增删改，并保证手机号和身份证号不重复。
+ */
 @Service
 @RequiredArgsConstructor
 public class PatientService {
@@ -79,6 +83,7 @@ public class PatientService {
     }
 
     private void ensureUnique(PatientRequest request, Long id) {
+        // 手机号是患者登录和预约查询的重要标识，因此必须唯一。
         String phone = PhoneNumbers.normalizeRequired(request.phone());
         boolean phoneExists = id == null
                 ? patientRepository.existsByPhone(phone)
@@ -97,6 +102,7 @@ public class PatientService {
     }
 
     private void fill(Patient patient, PatientRequest request) {
+        // 保存前统一清洗手机号格式，数据库只存 11 位数字。
         patient.setName(request.name());
         patient.setGender(request.gender());
         patient.setPhone(PhoneNumbers.normalizeRequired(request.phone()));

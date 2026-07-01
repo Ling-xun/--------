@@ -28,6 +28,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 后台挂号管理接口。
+ * 主要用于挂号员现场挂号、取消预约和完成接诊，并记录操作日志。
+ */
 @RestController
 @RequestMapping("/api/appointments")
 @RequiredArgsConstructor
@@ -53,6 +57,7 @@ public class AppointmentController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
+        // 后台列表采用分页查询，避免数据量变大后一次性返回过多记录。
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         return ApiResponse.ok(PageResponse.from(appointmentService.findPage(status, visitDate, patientId, pageRequest)));
     }
@@ -98,6 +103,7 @@ public class AppointmentController {
     }
 
     private void log(HttpServletRequest request, String action, Appointment appointment) {
+        // 重要业务动作写入操作日志，便于答辩时说明系统具备审计追踪能力。
         AdminSession session = (AdminSession) request.getAttribute(AdminAuthInterceptor.CURRENT_ADMIN);
         operationLogService.record(
                 session.role(),

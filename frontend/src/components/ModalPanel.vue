@@ -1,4 +1,5 @@
 <script setup>
+// 通用弹窗组件：通过 Teleport 挂载到 body，避免受父级布局影响。
 import { X } from 'lucide-vue-next'
 
 defineProps({
